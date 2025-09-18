@@ -1,0 +1,1947 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Arafat Collection - Admin Panel</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    
+    <!-- START: Rich Text Editor (TinyMCE) CDN -->
+    <script src="https://cdn.tiny.cloud/1/no-api-key/tinymce/6/tinymce.min.js" referrerpolicy="origin"></script>
+    <!-- END: Rich Text Editor (TinyMCE) CDN -->
+
+    <style>
+        :root {
+            --primary-color: #008000; /* Green */
+            --secondary-color: #4a4a4a;
+            --background-color: #f4f7fa;
+            --sidebar-bg: #2c3e50;
+            --sidebar-text: #ecf0f1;
+            --sidebar-active-bg: #34495e;
+            --card-bg: #ffffff;
+            --text-color: #333;
+            --border-color: #e1e1e1;
+            --danger-color: #e74c3c;
+            --success-color: #2ecc71;
+            --warning-color: #f39c12;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+        body { background-color: var(--background-color); color: var(--text-color); }
+        body.sidebar-open-body { overflow: hidden; }
+
+        /* START: Full Page Loader Style */
+        .full-page-loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.8);
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .full-page-loader .fa-spinner {
+            font-size: 40px;
+            color: var(--primary-color);
+            animation: spin 1.5s linear infinite;
+        }
+        /* END: Full Page Loader Style */
+
+        .admin-container { display: flex; width: 100%; min-height: 100vh; }
+        .sidebar { width: 250px; background-color: var(--sidebar-bg); color: var(--sidebar-text); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100%; z-index: 1002; transform: translateX(-250px); transition: transform 0.3s ease-in-out; }
+        .sidebar-header { padding: 20px; text-align: center; border-bottom: 1px solid var(--sidebar-active-bg); }
+        .sidebar-header h2 { font-size: 20px; }
+        .sidebar-nav { list-style: none; flex-grow: 1; margin-top: 10px; }
+        .sidebar-nav li a { display: flex; align-items: center; gap: 15px; padding: 15px 20px; color: var(--sidebar-text); text-decoration: none; transition: background-color 0.3s ease; font-size: 16px; }
+        .sidebar-nav li a:hover { background-color: var(--sidebar-active-bg); }
+        .sidebar-nav li a.active { background-color: var(--primary-color); font-weight: bold; }
+        .sidebar-nav li a i { width: 20px; text-align: center; }
+        .content-wrapper { flex-grow: 1; display: flex; flex-direction: column; width: 100%; transition: margin-left 0.3s ease-in-out; }
+        .main-header { display: flex; align-items: center; justify-content: space-between; background-color: var(--card-bg); padding: 10px 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 1000; }
+        .header-left { display: flex; align-items: center; }
+        .menu-toggle { background: none; border: none; font-size: 24px; cursor: pointer; color: var(--text-color); }
+        .header-title { font-size: 22px; font-weight: bold; margin-left: 15px; }
+        .language-switcher { padding: 6px 10px; border-radius: 5px; border: 1px solid var(--border-color); background-color: var(--card-bg); }
+        .main-content { padding: 25px; height: calc(100vh - 65px); overflow-y: auto; }
+        .view { display: none; }
+        .view.active { display: block; }
+        .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 15px; }
+        .page-header h1 { font-size: 28px; }
+        .btn { padding: 10px 18px; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; font-weight: bold; color: white; transition: background-color 0.3s ease; display: inline-flex; align-items: center; gap: 8px; }
+        .btn:disabled { background-color: #a0a0a0; cursor: not-allowed !important; }
+        .btn .fa-spinner { animation: spin 1s linear infinite; } @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .btn-primary { background-color: var(--primary-color); }
+        .btn-primary:hover { background-color: #006400; }
+        .btn-danger { background-color: var(--danger-color); }
+        .btn-danger:hover { background-color: #c0392b; }
+        .btn-secondary { background-color: var(--secondary-color); color: white; }
+        .btn-warning { background-color: var(--warning-color); color: white; }
+        .btn-warning:hover { background-color: #d35400; }
+        .btn-sm { padding: 6px 10px; font-size: 12px; } /* ছোট বাটনের জন্য স্টাইল */
+        .card { background-color: var(--card-bg); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); padding: 20px; margin-bottom: 25px; }
+        .dashboard-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+        .stat-card { background-color: var(--card-bg); padding: 25px; border-radius: 8px; display: flex; align-items: center; gap: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border-left: 5px solid; }
+        .stat-card.products { border-color: #3498db; }
+        .stat-card.categories { border-color: #9b59b6; }
+        .stat-card.orders { border-color: #f1c40f; }
+        .stat-card.users { border-color: #2ecc71; }
+        .stat-card.revenue { border-color: #e67e22; }
+        .stat-card.monthly-revenue { border-color: #1abc9c; }
+        .stat-card.top-category { border-color: #e74c3c; }
+        .stat-card i { font-size: 40px; color: var(--primary-color); opacity: 0.8; }
+        .stat-info h3 { font-size: 32px; font-weight: bold; }
+        .stat-info p { font-size: 16px; color: #777; }
+        .table-wrapper { overflow-x: auto; }
+        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table th, .data-table td { padding: 15px; text-align: left; border-bottom: 1px solid var(--border-color); white-space: nowrap; }
+        .data-table th { background-color: #f9fafb; font-weight: bold; font-size: 14px; text-transform: uppercase; }
+        .data-table td { font-size: 15px; vertical-align: middle; }
+        .data-table img.table-image { width: 60px; height: 60px; object-fit: cover; border-radius: 5px; background-color: #f0f0f0; }
+        .actions-cell button { margin-left: 10px; padding: 6px 10px; }
+        .actions-cell button:first-child { margin-left: 0; }
+        .status-select { padding: 8px; border-radius: 5px; border: 1px solid var(--border-color); font-weight: bold; }
+        .status-select.pending { color: var(--warning-color); border-color: var(--warning-color); }
+        .status-select.shipped { color: #3498db; border-color: #3498db; }
+        .status-select.delivered { color: var(--success-color); border-color: var(--success-color); }
+        .status-select.cancelled { color: var(--danger-color); border-color: var(--danger-color); }
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.6); z-index: 1003; display: none; justify-content: center; align-items: center; }
+        .modal.visible { display: flex; }
+        .modal-content { background-color: var(--card-bg); border-radius: 8px; padding: 25px; width: 90%; max-width: 600px; max-height: 90vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 15px; }
+        .modal-header h2 { font-size: 22px; }
+        .modal-close-btn { background: none; border: none; font-size: 28px; cursor: pointer; color: #888; }
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: bold; }
+        .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 12px; border: 1px solid var(--border-color); border-radius: 5px; font-size: 15px; }
+        .form-group input:disabled { background-color: #f0f0f0; cursor: not-allowed; }
+        .form-group textarea { min-height: 150px; resize: vertical; }
+        .form-group-checkbox { display: flex; align-items: center; gap: 10px; }
+        .form-group-checkbox input { width: auto; }
+        .modal-footer { text-align: right; margin-top: 25px; border-top: 1px solid var(--border-color); padding-top: 15px; }
+        .modal-footer .btn { margin-left: 10px; }
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1001; display: none; }
+        .overlay.visible { display: block; }
+        #toast-container { position: fixed; top: 20px; right: 20px; z-index: 1005; display: flex; flex-direction: column; gap: 10px; }
+        .toast { padding: 15px 20px; border-radius: 5px; color: white; font-size: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); opacity: 0; transform: translateX(100%); transition: all 0.4s ease-in-out; }
+        .toast.show { opacity: 1; transform: translateX(0); }
+        .toast.success { background-color: var(--success-color); }
+        .toast.error { background-color: var(--danger-color); }
+        .users-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        .user-card { background-color: var(--card-bg); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); padding: 20px; display: flex; flex-direction: column; gap: 12px; border-left: 4px solid var(--primary-color); }
+        .user-card h4 { font-size: 18px; margin-bottom: 5px; color: var(--primary-color); }
+        .user-card p { font-size: 15px; color: var(--secondary-color); display: flex; align-items: center; gap: 10px; word-break: break-all; }
+        .user-card p i { width: 16px; text-align: center; color: #999; flex-shrink: 0; }
+        .user-card-actions { margin-top: 15px; border-top: 1px solid var(--border-color); padding-top: 15px; display: flex; justify-content: flex-end; gap: 10px; }
+        .placeholder-message { text-align: center; padding: 40px 20px; background-color: var(--card-bg); border-radius: 8px; border: 1px dashed var(--border-color); color: var(--secondary-color); grid-column: 1 / -1; }
+        .placeholder-message i { font-size: 32px; margin-bottom: 15px; display: block; }
+        .review-card { background: #fff; border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; margin-bottom: 15px; }
+        .review-card-header { display: flex; justify-content: space-between; align-items: flex-start; }
+        .review-card-header h4 { font-size: 16px; margin-bottom: 5px; }
+        .review-stars { color: #f39c12; }
+        .form-group input[type="color"] { padding: 5px; height: 48px; }
+        .payment-method-item { display: flex; align-items: center; gap: 15px; padding: 10px; border: 1px solid var(--border-color); border-radius: 5px; margin-bottom: 10px; }
+        .payment-method-item img { width: 50px; height: auto; }
+        .payment-method-details { flex-grow: 1; }
+        .payment-method-actions { flex-shrink: 0; }
+        .data-table td.indented-category { padding-left: 40px !important; position: relative; }
+        .data-table td.indented-category::before { content: '↳'; position: absolute; left: 20px; top: 50%; transform: translateY(-50%); color: var(--secondary-color); font-weight: bold; }
+        .homepage-section-item { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--border-color); border-radius: 5px; margin-bottom: 10px; background-color: #f9f9f9; }
+        .homepage-section-item .controls { margin-left: auto; display: flex; gap: 5px; }
+        .homepage-section-item .controls button { padding: 5px 8px; font-size: 12px; }
+        .status-item { display: flex; justify-content: space-between; align-items: center; padding: 8px; border: 1px solid var(--border-color); border-radius: 5px; margin-bottom: 8px; background-color: #f9f9f9;}
+        .status-item span { font-weight: 500; }
+        /* START: Load More Button Style */
+        .load-more-container {
+            text-align: center;
+            padding: 20px 0;
+        }
+        /* END: Load More Button Style */
+
+        /* START: নতুন যুক্ত করা স্টাইল */
+        .bulk-actions-container {
+            margin-bottom: 15px;
+            padding: 10px;
+            background-color: #f0f8ff;
+            border-radius: 5px;
+            border: 1px solid #bde0fe;
+        }
+        .order-details-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        .order-details-table th, .order-details-table td {
+            border: 1px solid var(--border-color);
+            padding: 8px;
+            text-align: left;
+        }
+        .order-details-table th {
+            background-color: #f9f9f9;
+        }
+        .order-details-totals {
+            margin-top: 20px;
+            text-align: right;
+        }
+        .order-details-totals p {
+            margin: 5px 0;
+            font-size: 16px;
+        }
+        /* END: নতুন যুক্ত করা স্টাইল */
+
+        @media (min-width: 769px) {
+            .sidebar { transform: translateX(0); }
+            .content-wrapper { margin-left: 250px; }
+            .menu-toggle { display: none; }
+        }
+        @media (max-width: 768px) {
+            .sidebar.open { transform: translateX(0); }
+            .main-content { padding: 15px; }
+            .page-header h1 { font-size: 24px; }
+            .dashboard-stats { grid-template-columns: 1fr; }
+            .modal-content { width: 95%; }
+            .page-header .btn { width: 100%; justify-content: center; }
+            .table-wrapper { overflow-x: hidden; }
+            .data-table thead { display: none; }
+            .data-table tbody, .data-table tr, .data-table td { display: block; width: 100%; }
+            .data-table tr { margin-bottom: 15px; border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+            .data-table td { display: flex; justify-content: space-between; align-items: center; text-align: right; padding: 12px 5px; border-bottom: 1px dotted var(--border-color); white-space: normal; }
+            .data-table tr td:last-child { border-bottom: none; }
+            .data-table td::before { content: attr(data-label); font-weight: bold; text-align: left; margin-right: 15px; color: var(--secondary-color); }
+            .data-table img.table-image { width: 50px; height: 50px; }
+            .actions-cell { justify-content: flex-end !important; }
+            .data-table td[data-label="ছবি"] img, .data-table td[data-label="Image"] img { flex-shrink: 0; margin-left: auto; }
+        }
+    </style>
+</head>
+<body>
+    <!-- START: Full Page Loader HTML -->
+    <div class="full-page-loader" id="full-page-loader" style="display: none;">
+        <i class="fas fa-spinner"></i>
+    </div>
+    <!-- END: Full Page Loader HTML -->
+
+    <div class="overlay" id="overlay"></div>
+    <div class="admin-container">
+        <nav class="sidebar" id="sidebar">
+            <div class="sidebar-header"><h2 id="admin-app-name">Admin Panel</h2></div>
+            <ul class="sidebar-nav">
+                <li><a href="#" class="nav-link active" data-view="dashboard-view"><i class="fas fa-tachometer-alt"></i><span data-lang-key="dashboard">ড্যাশবোর্ড</span></a></li>
+                <li><a href="#" class="nav-link" data-view="products-view"><i class="fas fa-box-open"></i><span data-lang-key="products">পণ্যসমূহ</span></a></li>
+                <li><a href="#" class="nav-link" data-view="categories-view"><i class="fas fa-tags"></i><span data-lang-key="categories">বিভাগসমূহ</span></a></li>
+                <li><a href="#" class="nav-link" data-view="orders-view"><i class="fas fa-shopping-cart"></i><span data-lang-key="orders">অর্ডারসমূহ</span></a></li>
+                <li><a href="#" class="nav-link" data-view="users-view"><i class="fas fa-users"></i><span data-lang-key="users">ব্যবহারকারী</span></a></li>
+                <li><a href="#" class="nav-link" data-view="coupons-view"><i class="fas fa-percent"></i><span data-lang-key="coupons">কুপনসমূহ</span></a></li>
+                <li><a href="#" class="nav-link" data-view="reviews-view"><i class="fas fa-star-half-alt"></i><span data-lang-key="reviews">রিভিউসমূহ</span></a></li>
+                <li><a href="#" class="nav-link" data-view="settings-view"><i class="fas fa-cog"></i><span data-lang-key="appSettings">অ্যাপ সেটিং</span></a></li>
+            </ul>
+        </nav>
+
+        <div class="content-wrapper" id="content-wrapper">
+            <header class="main-header">
+                <div class="header-left">
+                    <button class="menu-toggle" id="menu-toggle"><i class="fas fa-bars"></i></button>
+                    <h1 class="header-title" id="header-title">ড্যাশবোর্ড</h1>
+                </div>
+                <div class="header-right">
+                    <select id="language-switcher" class="language-switcher">
+                        <option value="bn">বাংলা</option>
+                        <option value="en">English</option>
+                    </select>
+                </div>
+            </header>
+
+            <main class="main-content" id="main-content">
+                <div id="dashboard-view" class="view active">
+                    <div class="dashboard-stats">
+                        <div class="stat-card products"><i class="fas fa-box-open"></i><div class="stat-info"><h3 id="total-products-stat">0</h3><p data-lang-key="loadedProducts">লোড হওয়া পণ্য</p></div></div>
+                        <div class="stat-card categories"><i class="fas fa-tags"></i><div class="stat-info"><h3 id="total-categories-stat">0</h3><p data-lang-key="loadedCategories">লোড হওয়া বিভাগ</p></div></div>
+                        <div class="stat-card orders"><i class="fas fa-shopping-cart"></i><div class="stat-info"><h3 id="total-orders-stat">0</h3><p data-lang-key="loadedOrders">লোড হওয়া অর্ডার</p></div></div>
+                        <div class="stat-card users"><i class="fas fa-users"></i><div class="stat-info"><h3 id="total-users-stat">0</h3><p data-lang-key="loadedUsers">লোড হওয়া ব্যবহারকারী</p></div></div>
+                        <div class="stat-card revenue"><i class="fas fa-dollar-sign"></i><div class="stat-info"><h3 id="total-revenue-stat">0</h3><p>মোট বিক্রয় (টাকা)</p></div></div>
+                        <div class="stat-card monthly-revenue"><i class="fas fa-calendar-alt"></i><div class="stat-info"><h3 id="monthly-revenue-stat">0</h3><p>এই মাসের বিক্রয় (টাকা)</p></div></div>
+                        <div class="stat-card top-category"><i class="fas fa-fire"></i><div class="stat-info"><h3 id="top-selling-category-stat" style="font-size: 20px;">N/A</h3><p>সর্বাধিক বিক্রিত বিভাগ</p></div></div>
+                    </div>
+                    
+                    <!-- START: চার্ট মুছে ফেলা হয়েছে -->
+                    <!-- END: চার্ট মুছে ফেলা হয়েছে -->
+                    
+                    <div class="card" style="margin-top: 25px;">
+                        <h2>সর্বাধিক বিক্রিত পণ্য</h2>
+                        <ul id="top-selling-products-list"><li>ডেটা লোড হচ্ছে...</li></ul>
+                    </div>
+                    <div class="card" style="margin-top: 25px;">
+                        <h2>কম স্টক সতর্কতা (স্টক ৫-এর কম)</h2>
+                        <ul id="low-stock-products-list"><li>লোড হচ্ছে...</li></ul>
+                    </div>
+                </div>
+                <div id="products-view" class="view">
+                    <div class="page-header"><h1 data-lang-key="productManagement">পণ্য ব্যবস্থাপনা</h1><button class="btn btn-primary" id="add-product-btn" data-lang-key="addNewProduct"><i class="fas fa-plus"></i> নতুন পণ্য যোগ করুন</button></div>
+                    <div class="card" style="margin-bottom: 15px;">
+                        <!-- START: বাল্ক অ্যাকশন কন্টেইনার যুক্ত করা হয়েছে -->
+                        <div class="bulk-actions-container" id="bulk-actions-container" style="display: none;">
+                            <button class="btn btn-danger btn-sm" id="delete-selected-products-btn"><i class="fas fa-trash"></i> নির্বাচিত পণ্যগুলো মুছুন</button>
+                        </div>
+                        <!-- END: বাল্ক অ্যাকশন কন্টেইনার যুক্ত করা হয়েছে -->
+                        <div class="form-group" style="margin-bottom: 0;"><input type="text" id="product-search-input" placeholder="পণ্যের নাম বা কোড দিয়ে খুঁজুন..." style="padding: 12px;" data-lang-placeholder-key="productSearchPlaceholder"></div>
+                    </div>
+                    <div class="table-wrapper"><table class="data-table" id="products-table"><thead><tr><th><input type="checkbox" id="select-all-products-checkbox"></th><th data-lang-key="image">ছবি</th><th data-lang-key="productName">পণ্যের নাম</th><th data-lang-key="price">মূল্য</th><th data-lang-key="code">কোড</th><th data-lang-key="stock">স্টক</th><th data-lang-key="actions">কার্যক্রম</th></tr></thead><tbody></tbody></table></div>
+                </div>
+                <div id="categories-view" class="view">
+                    <div class="page-header"><h1 data-lang-key="categoryManagement">বিভাগ ব্যবস্থাপনা</h1><button class="btn btn-primary" id="add-category-btn" data-lang-key="addNewCategory"><i class="fas fa-plus"></i> নতুন বিভাগ যোগ করুন</button></div>
+                    <div class="table-wrapper"><table class="data-table" id="categories-table"><thead><tr><th data-lang-key="image">ছবি</th><th data-lang-key="categoryName">বিভাগের নাম</th><th data-lang-key="actions">কার্যক্রম</th></tr></thead><tbody></tbody></table></div>
+                </div>
+                <div id="orders-view" class="view">
+                    <div class="page-header">
+                        <h1 data-lang-key="orders">অর্ডারসমূহ</h1>
+                        <button class="btn btn-secondary" id="export-orders-btn"><i class="fas fa-file-csv"></i> Export Orders (CSV)</button>
+                    </div>
+                    <div class="table-wrapper"><table class="data-table" id="orders-table"><thead><tr><th data-lang-key="invoiceNo">ইনভয়েস নং</th><th data-lang-key="customerName">গ্রাহকের নাম</th><th data-lang-key="date">তারিখ</th><th data-lang-key="totalAmount">মোট টাকা</th><th data-lang-key="status">স্ট্যাটাস</th><th>কার্যক্রম</th></tr></thead><tbody></tbody></table></div>
+                    <!-- START: Load More Button HTML -->
+                    <div class="load-more-container" id="orders-load-more-container" style="display: none;">
+                        <button class="btn btn-primary" id="load-more-orders-btn">আরও অর্ডার লোড করুন</button>
+                    </div>
+                    <!-- END: Load More Button HTML -->
+                </div>
+                <div id="users-view" class="view"><div id="users-grid-container" class="users-grid"></div></div>
+                
+                <div id="coupons-view" class="view">
+                    <div class="page-header">
+                        <h1 data-lang-key="couponManagement">কুপন ব্যবস্থাপনা</h1>
+                        <button class="btn btn-primary" id="add-coupon-btn" data-lang-key="addNewCoupon"><i class="fas fa-plus"></i> নতুন কুপন যোগ করুন</button>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="data-table" id="coupons-table">
+                            <thead>
+                                <tr>
+                                    <th data-lang-key="couponCode">কুপন কোড</th>
+                                    <th data-lang-key="discountValue">ডিসকাউন্ট</th>
+                                    <th>ন্যূনতম খরচ</th>
+                                    <th>মেয়াদ শেষের তারিখ</th>
+                                    <th data-lang-key="actions">কার্যক্রম</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div id="reviews-view" class="view">
+                    <div class="page-header"><h1 data-lang-key="reviewManagement">রিভিউ ব্যবস্থাপনা</h1></div>
+                    <div id="reviews-container"></div>
+                </div>
+
+                <div id="settings-view" class="view">
+                    <form id="settings-form">
+                        <div class="card">
+                            <h2 data-lang-key="generalSettings">সাধারণ সেটিং</h2><br>
+                            <div class="form-group"><label for="app-name-input" data-lang-key="appName">অ্যাপের নাম</label><input type="text" id="app-name-input" placeholder="আপনার অ্যাপের নাম দিন" required></div>
+                            <div class="form-group"><label for="app-logo-input" data-lang-key="appLogoURL">অ্যাপ লোগো URL</label><input type="text" id="app-logo-input" placeholder="আপনার লোগোর লিংক দিন" required></div>
+                             <div class="form-group"><label for="theme-color-input">অ্যাপ থিম কালার</label><input type="color" id="theme-color-input" value="#008000"></div>
+                            <div class="form-group"><label for="call-number-input" data-lang-key="callButtonNumber">কল বাটন নম্বর</label><input type="text" id="call-number-input" placeholder="ফুটার কল বাটনের জন্য নম্বর" required></div>
+                            <div class="form-group">
+                                <label for="slider-images-input">হোমপেজ ব্যানার / স্লাইডার ইমেজ (প্রতি লাইনে একটি URL)</label>
+                                <textarea id="slider-images-input" rows="4" placeholder="প্রতিটি ছবির URL নতুন লাইনে দিন"></textarea>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <h2>অ্যানাউন্সমেন্ট বার</h2><br>
+                            <div class="form-group">
+                                <label for="announcement-text">অ্যানাউন্সমেন্টের লেখা</label>
+                                <input type="text" id="announcement-text" placeholder="যেমন: ঈদে ২০% ছাড়!">
+                            </div>
+                            <div class="form-group">
+                                <label for="announcement-visibility">দৃশ্যমানতা</label>
+                                <select id="announcement-visibility">
+                                    <option value="show">দেখান (Show)</option>
+                                    <option value="hide">লুকান (Hide)</option>
+                                </select>
+                            </div>
+                        </div>
+                         <div class="card">
+                            <h2>সোশ্যাল মিডিয়া লিংক</h2><br>
+                            <div class="form-group"><label for="social-facebook">Facebook Page URL</label><input type="url" id="social-facebook" placeholder="https://facebook.com/yourpage"></div>
+                            <div class="form-group"><label for="social-instagram">Instagram URL</label><input type="url" id="social-instagram" placeholder="https://instagram.com/yourprofile"></div>
+                            <div class="form-group"><label for="social-youtube">YouTube Channel URL</label><input type="url" id="social-youtube" placeholder="https://youtube.com/yourchannel"></div>
+                            <div class="form-group"><label for="social-whatsapp">WhatsApp Number</label><input type="text" id="social-whatsapp" placeholder="8801700000000"></div>
+                            <div class="form-group"><label for="social-telegram">Telegram URL</label><input type="url" id="social-telegram" placeholder="https://t.me/yourchannel"></div>
+                            <div class="form-group"><label for="social-tiktok">TikTok URL</label><input type="url" id="social-tiktok" placeholder="https://tiktok.com/@yourprofile"></div>
+                        </div>
+
+                        <div class="card">
+                            <h2>হোমপেজ সেকশন ম্যানেজমেন্ট</h2><br>
+                            <p style="margin-bottom: 15px; color: #555;">ইউজার অ্যাপের হোমপেজে কোন সেকশনগুলো দেখাবে তা এখান থেকে নিয়ন্ত্রণ করুন।</p>
+                            <div id="homepage-sections-container"></div>
+                            <form id="add-homepage-section-form" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border-color);">
+                                <h4>নতুন সেকশন যোগ করুন</h4>
+                                <div class="form-group">
+                                    <label for="section-title-input">সেকশন টাইটেল</label>
+                                    <input type="text" id="section-title-input" placeholder="যেমন: Flash Sale" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="section-tag-input">প্রোডাক্ট ট্যাগ</label>
+                                    <input type="text" id="section-tag-input" placeholder="যেমন: flash-sale (ইংরেজি ও ছোট হাতের অক্ষরে)" required>
+                                </div>
+                                <button type="submit" class="btn btn-secondary"><i class="fas fa-plus"></i> সেকশন যোগ করুন</button>
+                            </form>
+                        </div>
+
+                        <div class="card">
+                            <h2>ডায়নামিক সাইডবার মেনু ম্যানেজমেন্ট</h2><br>
+                            <p style="margin-bottom: 15px; color: #555;">ইউজার অ্যাপের সাইডবার মেনুটি এখান থেকে সম্পূর্ণ নিয়ন্ত্রণ করুন। পরিবর্তন করার পর "সকল পরিবর্তন সংরক্ষণ করুন" বাটনে ক্লিক করতে ভুলবেন না।</p>
+                            <button type="button" class="btn btn-primary" id="manage-sidebar-menu-btn"><i class="fas fa-list-alt"></i> মেনু ম্যানেজ করুন</button>
+                        </div>
+                        
+                        <div class="card">
+                            <h2>Order Status Management</h2><br>
+                             <p style="margin-bottom: 15px; color: #555;">অর্ডারের জন্য কাস্টম স্ট্যাটাস যোগ বা ডিলিট করুন।</p>
+                             <div id="order-status-list"></div>
+                             <form id="add-order-status-form" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border-color);">
+                                <h4>নতুন স্ট্যাটাস যোগ করুন</h4>
+                                <div class="form-group">
+                                    <label for="new-status-label-input">স্ট্যাটাসের নাম (যেমন: Processing)</label>
+                                    <input type="text" id="new-status-label-input" required>
+                                </div>
+                                <button type="submit" class="btn btn-secondary"><i class="fas fa-plus"></i> স্ট্যাটাস যোগ করুন</button>
+                            </form>
+                        </div>
+
+                        <div class="card">
+                            <h2 data-lang-key="pdpSettings">প্রোডাক্ট পেজ সেটিং</h2><br>
+                            <div class="form-group">
+                                <label for="pdp-info-list" data-lang-key="pdpInfoList">ডেলিভারি ও অন্যান্য তথ্য (প্রতি লাইনে একটি)</label>
+                                <textarea id="pdp-info-list" rows="6" placeholder="যেমন: Quality Product"></textarea>
+                            </div>
+                            <div class="form-group"><label for="inside-dhaka-charge">Inside Dhaka Charge</label><input type="number" id="inside-dhaka-charge" placeholder="70" required></div>
+                            <div class="form-group"><label for="outside-dhaka-charge">Outside Dhaka Charge</label><input type="number" id="outside-dhaka-charge" placeholder="130" required></div>
+                            <div class="form-group"><label for="dhaka-suburb-charge">Dhaka Suburb Charge</label><input type="number" id="dhaka-suburb-charge" placeholder="100" required></div>
+                            <div class="form-group"><label for="free-shipping-threshold">Free Shipping on orders over (TK)</label><input type="number" id="free-shipping-threshold" placeholder="2000"></div>
+                        </div>
+                        <div class="card">
+                            <h2 data-lang-key="floatingIconSettings">ফ্লোটিং আইকন সেটিং</h2><br>
+                            <div class="form-group"><label for="whatsapp-number-input" data-lang-key="floatingWhatsappNumber">ফ্লোটিং হোয়াটসঅ্যাপ নম্বর</label><input type="text" id="whatsapp-number-input" placeholder="যেমন: 8801700000000" required></div>
+                            <div class="form-group"><label for="whatsapp-float-visibility" data-lang-key="floatingWhatsappIcon">ফ্লোটিং হোয়াটসঅ্যাপ আইকন</label><select id="whatsapp-float-visibility"><option value="show" data-lang-key="show">দেখান (Show)</option><option value="hide" data-lang-key="hide">লুকান (Hide)</option></select></div>
+                            <div class="form-group"><label for="dark-mode-toggle-visibility" data-lang-key="darkModeToggleIcon">ডার্ক মুড টগল আইকন</label><select id="dark-mode-toggle-visibility"><option value="show" data-lang-key="show">দেখান (Show)</option><option value="hide" data-lang-key="hide">লুকান (Hide)</option></select></div>
+                        </div>
+                         <div class="card">
+                            <h2>পেমেন্ট মেথড ম্যানেজমেন্ট</h2><br>
+                            <div id="payment-methods-container"></div>
+                            <button type="button" class="btn btn-secondary" id="add-payment-method-btn"><i class="fas fa-plus"></i> নতুন পেমেন্ট মেথড যোগ করুন</button>
+                        </div>
+                        
+                        <div class="card">
+                            <h2>ডায়নামিক টেক্সট ম্যানেজমেন্ট</h2><br>
+                             <div class="form-group">
+                                <label for="text-payment-page-notice">পেমেন্ট পেজ নোটিশ</label>
+                                <textarea id="text-payment-page-notice" rows="4" placeholder="পেমেন্ট পেজের নিচে যে সতর্কতামূলক লেখা দেখানো হবে।"></textarea>
+                             </div>
+                             <div class="form-group">
+                                <label for="text-confirmation-msg">অর্ডার কনফার্মেশন বার্তা</label>
+                                <textarea id="text-confirmation-msg" rows="4" placeholder="আপনার অর্ডারটি সফলভাবে গৃহীত হয়েছে..."></textarea>
+                             </div>
+                              <div class="form-group">
+                                <label for="text-how-to-order">"How to Order" ট্যাবের লেখা</label>
+                                <textarea id="text-how-to-order" rows="6" placeholder="অর্ডার করার নিয়মাবলী এখানে লিখুন..."></textarea>
+                             </div>
+                             <div class="form-group">
+                                <label for="text-developer-credit">ডেভেলপার ক্রেডিট টেক্সট</label>
+                                <input type="text" id="text-developer-credit" placeholder="যেমন: Developed by YourName">
+                            </div>
+                        </div>
+
+                        <div class="card">
+                             <h2 data-lang-key="footerInformationText">ফুটার "Information" লেখা</h2><br>
+                             <div class="form-group"><label for="about-us-content">About Us</label><textarea id="about-us-content"></textarea></div>
+                             <div class="form-group"><label for="privacy-policy-content">Privacy Policy</label><textarea id="privacy-policy-content"></textarea></div>
+                             <div class="form-group"><label for="terms-conditions-content">Terms & Conditions</label><textarea id="terms-conditions-content"></textarea></div>
+                        </div>
+                        <div class="card">
+                            <h2>UI টেক্সট কাস্টমাইজেশন</h2><br>
+                             <div class="form-group"><label for="ui-pdp-order-btn">প্রোডাক্ট পেজ - অর্ডার বাটন</label><input type="text" id="ui-pdp-order-btn" placeholder="Order Now ✔"></div>
+                             <div class="form-group"><label for="ui-pdp-ask-details">প্রোডাক্ট পেজ - বিস্তারিত জিজ্ঞেস করুন</label><input type="text" id="ui-pdp-ask-details" placeholder="Ask for details"></div>
+                             <div class="form-group"><label for="ui-checkout-header">চেকআউট পেজ - হেডার</label><input type="text" id="ui-checkout-header" placeholder="Please Order Now"></div>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 15px; font-size: 16px; justify-content: center;" data-lang-key="saveAllChanges">সকল পরিবর্তন সংরক্ষণ করুন</button>
+                    </form>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <div class="modal" id="form-modal"><div class="modal-content"><div class="modal-header"><h2 id="modal-title"></h2><button class="modal-close-btn">&times;</button></div><div class="modal-body" id="modal-body"></div></div></div>
+    <div id="toast-container"></div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-database-compat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const firebaseConfig = {
+            // Your Firebase Config Here
+            apiKey: "AIzaSyDUx9wtvMgBEu7nuDxqc4nNHtS7CaVJU0w",
+            authDomain: "the-arafat-shop-final.firebaseapp.com",
+            databaseURL: "https://the-arafat-shop-final-default-rtdb.firebaseio.com",
+            projectId: "the-arafat-shop-final",
+            storageBucket: "the-arafat-shop-final.firebasestorage.app",
+            messagingSenderId: "139096637567",
+            appId: "1:139096637567:web:eea56332e78b4b479aff4a",
+            measurementId: "G-KH8CJ7Y8EZ"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        
+        let allProducts = {}, allCategories = {}, allOrders = {}, allUsers = {}, appSettings = {}, allCoupons = {}, allReviews = {};
+        let isLoading = { products: false, categories: false, orders: false, users: false, coupons: false, reviews: false };
+        let hasLoadedOnce = { products: false, categories: false, orders: false, users: false, coupons: false, reviews: false };
+        let currentLang = 'bn';
+        // let salesChartInstance = null; // চার্ট মুছে ফেলা হয়েছে
+        
+        // START: Pagination and Loader Variables
+        const ORDERS_PER_PAGE = 25;
+        let lastLoadedOrderTimestamp = null;
+        const initialLoadTimestamp = Date.now();
+        // END: Pagination and Loader Variables
+
+        const DB = {
+            set: (path, data) => db.ref(path).set(data),
+            update: (path, data) => db.ref(path).update(data),
+            remove: (path) => db.ref(path).remove(),
+            push: (path, data) => db.ref(path).push(data),
+            ref: (path) => db.ref(path)
+        };
+        
+        const productsTableBody = document.querySelector('#products-table tbody');
+        const categoriesTableBody = document.querySelector('#categories-table tbody');
+        const ordersTableBody = document.querySelector('#orders-table tbody');
+        const usersContainer = document.getElementById('users-grid-container'); 
+        const couponsTableBody = document.querySelector('#coupons-table tbody');
+        const reviewsContainer = document.getElementById('reviews-container');
+        
+        const languageStrings = {
+            bn: {
+                dashboard: 'ড্যাশবোর্ড', products: 'পণ্যসমূহ', categories: 'বিভাগসমূহ', orders: 'অর্ডারসমূহ', users: 'ব্যবহারকারী', appSettings: 'অ্যাপ সেটিং', coupons: 'কুপনসমূহ', reviews: 'রিভিউসমূহ',
+                loadedProducts: 'লোড হওয়া পণ্য', loadedCategories: 'লোড হওয়া বিভাগ', loadedOrders: 'লোড হওয়া অর্ডার', loadedUsers: 'লোড হওয়া ব্যবহারকারী', loading: 'ডেটা লোড হচ্ছে...', noData: 'কোনো ডেটা পাওয়া যায়নি।', errorLoading: 'ডেটা লোড করতে ত্রুটি হয়েছে।',
+                productManagement: 'পণ্য ব্যবস্থাপনা', addNewProduct: 'নতুন পণ্য যোগ করুন', image: 'ছবি', productName: 'পণ্যের নাম', price: 'মূল্য', code: 'কোড', stock: 'স্টক', actions: 'কার্যক্রম', productSearchPlaceholder: 'পণ্যের নাম বা কোড দিয়ে খুঁজুন...',
+                categoryManagement: 'বিভাগ ব্যবস্থাপনা', addNewCategory: 'নতুন বিভাগ যোগ করুন', categoryName: 'বিভাগের নাম',
+                invoiceNo: 'ইনভয়েস নং', customerName: 'গ্রাহকের নাম', date: 'তারিখ', totalAmount: 'মোট টাকা', status: 'স্ট্যাটাস',
+                name: 'নাম', email: 'ইমেইল', mobileNumber: 'মোবাইল নম্বর', address: 'ঠিকানা',
+                generalSettings: 'সাধারণ সেটিং', appName: 'অ্যাপের নাম', appLogoURL: 'অ্যাপ লোগো URL', callButtonNumber: 'কল বাটন নম্বর', sliderImages: 'হোমপেজ স্লাইডার ইমেজ URL (প্রতি লাইনে একটি)',
+                pdpSettings: 'প্রোডাক্ট পেজ সেটিং', pdpInfoList: 'ডেলিভারি ও অন্যান্য তথ্য (প্রতি লাইনে একটি)',
+                floatingIconSettings: 'ফ্লোটিং আইকন সেটিং', floatingWhatsappNumber: 'ফ্লোটিং হোয়াটসঅ্যাপ নম্বর', floatingWhatsappIcon: 'ফ্লোটিং হোয়াটসঅ্যাপ আইকন', show: 'দেখান (Show)', hide: 'লুকান (Hide)', darkModeToggleIcon: 'ডার্ক মুড টগল আইকন',
+                footerInformationText: 'ফুটার "Information" লেখা', saveAllChanges: 'সকল পরিবর্তন সংরক্ষণ করুন',
+                addNewCategoryModalTitle: 'নতুন বিভাগ যোগ করুন', editCategoryModalTitle: 'বিভাগ সম্পাদনা করুন', categoryNameLabel: 'বিভাগের নাম', imageURLLabel: 'ছবির URL',
+                addNewProductModalTitle: 'নতুন পণ্য যোগ করুন', editProductModalTitle: 'পণ্য সম্পাদনা করুন', selectCategory: 'বিভাগ নির্বাচন করুন', categoryLabel: 'বিভাগ', priceLabel: 'মূল্য (TK)', codeLabel: 'কোড', imageURLLabelProduct: 'ছবির URL', descriptionLabel: 'বিবরণ', stockLabel: 'স্টক পরিমাণ', sizesLabel: 'সাইজ (কমা দিয়ে আলাদা করুন)',
+                save: 'সংরক্ষণ', cancel: 'বাতিল', saving: 'সংরক্ষণ করা হচ্ছে...',
+                deleteConfirmationTitle: 'মুছে ফেলা নিশ্চিত করুন', deleteCategoryConfirmation: 'আপনি কি নিশ্চিত? এর অধীনে থাকা সকল পণ্যও মুছে যাবে।', deleteProductConfirmation: 'আপনি কি এই পণ্যটি মুছে ফেলতে নিশ্চিত?', deleteUserConfirmation: 'আপনি কি এই ব্যবহারকারীকে মুছে ফেলতে নিশ্চিত?', confirmDelete: 'হ্যাঁ, মুছে ফেলুন',
+                couponManagement: 'কুপন ব্যবস্থাপনা', addNewCoupon: 'নতুন কুপন যোগ করুন', couponCode: 'কুপন কোড', discountValue: 'ডিসকাউন্ট পরিমাণ', addNewCouponModalTitle: 'নতুন কুপন যোগ করুন', editCouponModalTitle: 'কুপন সম্পাদনা করুন', discountValueHelpText: 'পার্সেন্টের জন্য % দিন (যেমন: 10%), নির্দিষ্ট টাকার জন্য শুধু সংখ্যা লিখুন (যেমন: 100)',
+                reviewManagement: 'রিভিউ ব্যবস্থাপনা', reviewBy: 'রিভিউ করেছেন', rating: 'রেটিং', deleteReviewConfirmation: 'আপনি কি এই রিভিউটি মুছে ফেলতে নিশ্চিত?',
+            },
+            en: {
+                dashboard: 'Dashboard', products: 'Products', categories: 'Categories', orders: 'Orders', users: 'Users', appSettings: 'App Settings', coupons: 'Coupons', reviews: 'Reviews',
+                loadedProducts: 'Loaded Products', loadedCategories: 'Loaded Categories', loadedOrders: 'Loaded Orders', loadedUsers: 'Loaded Users', loading: 'Loading data...', noData: 'No data found.', errorLoading: 'Error loading data.',
+                productManagement: 'Product Management', addNewProduct: 'Add New Product', image: 'Image', productName: 'Product Name', price: 'Price', code: 'Code', stock: 'Stock', actions: 'Actions', productSearchPlaceholder: 'Search by product name or code...',
+                categoryManagement: 'Category Management', addNewCategory: 'Add New Category', categoryName: 'Category Name',
+                invoiceNo: 'Invoice No', customerName: 'Customer Name', date: 'Date', totalAmount: 'Total Amount', status: 'Status',
+                name: 'Name', email: 'Email', mobileNumber: 'Mobile Number', address: 'Address',
+                generalSettings: 'General Settings', appName: 'App Name', appLogoURL: 'App Logo URL', callButtonNumber: 'Call Button Number', sliderImages: 'Homepage Slider Image URLs (one per line)',
+                pdpSettings: 'Product Page Settings', pdpInfoList: 'Delivery & Other Info (one per line)',
+                floatingIconSettings: 'Floating Icon Settings', floatingWhatsappNumber: 'Floating WhatsApp Number', floatingWhatsappIcon: 'Floating WhatsApp Icon', show: 'Show', hide: 'Hide', darkModeToggleIcon: 'Dark Mode Toggle Icon',
+                footerInformationText: 'Footer "Information" Text', saveAllChanges: 'Save All Changes',
+                addNewCategoryModalTitle: 'Add New Category', editCategoryModalTitle: 'Edit Category', categoryNameLabel: 'Category Name', imageURLLabel: 'Image URL',
+                addNewProductModalTitle: 'Add New Product', editProductModalTitle: 'Edit Product', selectCategory: 'Select Category', categoryLabel: 'Category', priceLabel: 'Price (TK)', codeLabel: 'Code', imageURLLabelProduct: 'Image URL', descriptionLabel: 'Description', stockLabel: 'Stock Quantity', sizesLabel: 'Sizes (comma separated)',
+                save: 'Save', cancel: 'Cancel', saving: 'Saving...',
+                deleteConfirmationTitle: 'Confirm Deletion', deleteCategoryConfirmation: 'Are you sure? All products under it will also be deleted.', deleteProductConfirmation: 'Are you sure you want to delete this product?', deleteUserConfirmation: 'Are you sure you want to delete this user?', confirmDelete: 'Yes, delete it',
+                couponManagement: 'Coupon Management', addNewCoupon: 'Add New Coupon', couponCode: 'Coupon Code', discountValue: 'Discount Value', addNewCouponModalTitle: 'Add New Coupon', editCouponModalTitle: 'Edit Coupon', discountValueHelpText: 'For percentage, use % (e.g., 10%). For fixed amount, just enter the number (e.g., 100)',
+                reviewManagement: 'Review Management', reviewBy: 'Review By', rating: 'Rating', deleteReviewConfirmation: 'Are you sure you want to delete this review?',
+            }
+        };
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            const strings = languageStrings[lang] || languageStrings.bn;
+
+            document.querySelectorAll('[data-lang-key]').forEach(el => {
+                const key = el.dataset.langKey;
+                if (strings[key]) el.textContent = strings[key];
+            });
+            document.querySelectorAll('[data-lang-placeholder-key]').forEach(el => {
+                const key = el.dataset.langPlaceholderKey;
+                if (strings[key]) el.placeholder = strings[key];
+            });
+
+            const activeLink = document.querySelector('.sidebar-nav li a.active span');
+            if (activeLink) document.getElementById('header-title').textContent = activeLink.textContent;
+            
+            localStorage.setItem('admin_language', lang);
+            document.getElementById('language-switcher').value = lang;
+            
+            if (hasLoadedOnce.products) renderProductsTable();
+        }
+
+        const languageSwitcher = document.getElementById('language-switcher');
+        if (languageSwitcher) languageSwitcher.addEventListener('change', (e) => setLanguage(e.target.value));
+        
+        function showToast(message, type = 'success') {
+            const toastContainer = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            toastContainer.appendChild(toast);
+            setTimeout(() => { toast.classList.add('show'); }, 100);
+            setTimeout(() => { toast.classList.remove('show'); setTimeout(() => { toast.remove(); }, 400); }, 3000);
+        }
+
+        // START: Full Page Loader Functions
+        const fullPageLoader = document.getElementById('full-page-loader');
+        function showFullPageLoader() {
+            if(fullPageLoader) fullPageLoader.style.display = 'flex';
+        }
+        function hideFullPageLoader() {
+            if(fullPageLoader) fullPageLoader.style.display = 'none';
+        }
+        // END: Full Page Loader Functions
+
+        const sidebar = document.getElementById('sidebar');
+        const menuToggle = document.getElementById('menu-toggle');
+        const headerTitle = document.getElementById('header-title');
+        const overlay = document.getElementById('overlay');
+        function toggleSidebar(forceClose = false) {
+            const isOpen = sidebar.classList.contains('open');
+            if (forceClose || isOpen) { sidebar.classList.remove('open'); overlay.classList.remove('visible'); document.body.classList.remove('sidebar-open-body'); } 
+            else { sidebar.classList.add('open'); overlay.classList.add('visible'); document.body.classList.add('sidebar-open-body'); }
+        }
+        if(menuToggle) menuToggle.addEventListener('click', () => toggleSidebar());
+        if(overlay) overlay.addEventListener('click', () => toggleSidebar(true));
+        
+        const navLinks = document.querySelectorAll('.sidebar-nav .nav-link');
+        const views = document.querySelectorAll('.main-content .view');
+        function showView(viewId) {
+            views.forEach(v => v.classList.remove('active'));
+            const viewToShow = document.getElementById(viewId);
+            if(viewToShow) viewToShow.classList.add('active');
+
+            navLinks.forEach(link => { 
+                const isActive = link.dataset.view === viewId; 
+                link.classList.toggle('active', isActive); 
+                if (isActive) headerTitle.textContent = link.querySelector('span').textContent; 
+            });
+            toggleSidebar(true);
+            
+            const dataType = viewId.replace('-view', '');
+            if (['products', 'categories', 'orders', 'users', 'coupons', 'reviews'].includes(dataType)) {
+                if (!hasLoadedOnce[dataType]) {
+                     if (dataType === 'orders') {
+                        loadPaginatedOrders(); // Use pagination for orders
+                    } else {
+                        loadInitialData(dataType);
+                    }
+                }
+            } else if (viewId === 'settings-view') {
+                renderSettings();
+            } else if (viewId === 'dashboard-view') {
+                renderDashboard();
+            }
+        }
+        navLinks.forEach(link => link.addEventListener('click', (e) => { e.preventDefault(); showView(e.currentTarget.dataset.view); }));
+
+        const modal = document.getElementById('form-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalBody = document.getElementById('modal-body');
+        function openModal(titleKey, formHTML, maxWidth = '600px') { 
+            const strings = languageStrings[currentLang] || languageStrings.bn;
+            modalTitle.textContent = strings[titleKey] || titleKey;
+            modalBody.innerHTML = formHTML; 
+            if(modal) modal.querySelector('.modal-content').style.maxWidth = maxWidth;
+            if(modal) modal.classList.add('visible'); 
+
+            // START: Rich Text Editor Initialization
+            if (formHTML.includes('id="product-description"')) {
+                tinymce.init({
+                    selector: '#product-description',
+                    plugins: 'lists link image table code help wordcount',
+                    toolbar: 'undo redo | blocks | bold italic | alignleft aligncenter alignright | bullist numlist outdent indent | link image | code',
+                    height: 300,
+                    menubar: false,
+                });
+            }
+            // END: Rich Text Editor Initialization
+        }
+        function closeModal() { 
+             // START: Rich Text Editor Destruction
+            if (tinymce.get('product-description')) {
+                tinymce.remove('#product-description');
+            }
+            // END: Rich Text Editor Destruction
+            if(modal) {
+                modal.classList.remove('visible'); 
+                modalBody.innerHTML = ''; 
+                modal.querySelector('.modal-content').style.maxWidth = '600px';
+            }
+        }
+        if(modal) modal.addEventListener('click', (e) => { if (e.target.matches('.modal-close-btn') || e.target.matches('.modal-cancel-btn') || e.target === modal) closeModal(); });
+        
+        function getPlaceholderHTML(type, messageKey) {
+            const strings = languageStrings[currentLang] || languageStrings.bn;
+            const message = strings[messageKey];
+            const icon = type === 'loading' ? 'fa-spinner fa-spin' : 'fa-box-open';
+            return `<div class="placeholder-message"><i class="fas ${icon}"></i><p>${message}</p></div>`;
+        }
+
+        const productSearchInput = document.getElementById('product-search-input');
+        if (productSearchInput) {
+            productSearchInput.addEventListener('keyup', function(e) {
+                const searchTerm = e.target.value.toLowerCase();
+                const rows = productsTableBody.querySelectorAll('tr');
+                const productNameLabel = languageStrings[currentLang].productName || languageStrings.bn.productName;
+                const codeLabel = languageStrings[currentLang].code || languageStrings.bn.code;
+
+                rows.forEach(row => {
+                    const nameCell = row.querySelector(`td[data-label="${productNameLabel}"]`);
+                    const codeCell = row.querySelector(`td[data-label="${codeLabel}"]`);
+                    if (nameCell && codeCell) {
+                        const name = nameCell.textContent.toLowerCase();
+                        const code = codeCell.textContent.toLowerCase();
+                        row.style.display = (name.includes(searchTerm) || code.includes(searchTerm)) ? '' : 'none';
+                    }
+                });
+            });
+        }
+        
+        async function loadInitialData(path, callback = null) {
+            if (isLoading[path]) return;
+            isLoading[path] = true;
+            
+            let container;
+            if (path === 'reviews') container = reviewsContainer;
+            else if (path === 'users') container = usersContainer;
+            else container = document.querySelector(`#${path}-table tbody`);
+
+            if (!container) return;
+            container.innerHTML = getPlaceholderHTML('loading', 'loading');
+            
+            try {
+                const snapshot = await DB.ref(`/${path}`).once('value');
+                container.innerHTML = '';
+                const data = snapshot.val() || {};
+                
+                if (path === 'reviews') {
+                    allReviews = data;
+                    renderReviewsAdmin();
+                } else {
+                    let entries = Object.entries(data);
+                    if (entries.length === 0) {
+                        container.innerHTML = getPlaceholderHTML('empty', 'noData');
+                    } else {
+                        const fragment = document.createDocumentFragment();
+                        // This handles all data types except orders now
+                        if (path === 'orders') {
+                           entries.sort((a, b) => new Date(b[1].createdAt) - new Date(a[1].createdAt));
+                        }
+                        
+                        for (const [key, value] of entries) {
+                            let element;
+                            switch(path) {
+                                case 'products': allProducts[key] = value; element = createProductRow(key, value); break;
+                                case 'categories': allCategories[key] = value; break;
+                                // 'orders' now handled by pagination function
+                                case 'users': allUsers[key] = value; element = createUserCard(key, value); break;
+                                case 'coupons': allCoupons[key] = value; element = createCouponRow(key, value); break;
+                            }
+                            if(element) fragment.appendChild(element);
+                        }
+
+                        if (path === 'categories' && categoriesTableBody) {
+                            const sortedCategories = [];
+                            const categoryEntries = Object.entries(allCategories);
+
+                            categoryEntries.filter(([,cat]) => !cat.parentId).forEach(([id, cat]) => {
+                                sortedCategories.push({ id, ...cat, level: 0 });
+                                categoryEntries.filter(([,subCat]) => subCat.parentId === id).forEach(([subId, subCat]) => {
+                                    sortedCategories.push({ id: subId, ...subCat, level: 1 });
+                                });
+                            });
+
+                            sortedCategories.forEach(cat => fragment.appendChild(createCategoryRow(cat.id, cat, cat.level)));
+                        }
+                        
+                        container.appendChild(fragment);
+                    }
+                }
+                hasLoadedOnce[path] = true;
+                if(path !== 'orders') renderDashboard();
+                if (callback) callback();
+            } catch (error) {
+                console.error(`Error loading ${path}:`, error);
+                container.innerHTML = getPlaceholderHTML('error', 'errorLoading');
+            } finally {
+                isLoading[path] = false;
+            }
+        }
+        
+        // START: Orders Pagination Functions
+        async function loadPaginatedOrders(loadMore = false) {
+            if (isLoading.orders) return;
+            isLoading.orders = true;
+
+            const loadMoreBtn = document.getElementById('load-more-orders-btn');
+            const loadMoreContainer = document.getElementById('orders-load-more-container');
+            if(loadMore) loadMoreBtn.disabled = true;
+
+            let query = DB.ref('/orders').orderByChild('createdAt');
+            
+            if (loadMore && lastLoadedOrderTimestamp) {
+                query = query.endBefore(lastLoadedOrderTimestamp).limitToLast(ORDERS_PER_PAGE);
+            } else {
+                ordersTableBody.innerHTML = getPlaceholderHTML('loading', 'loading');
+                query = query.limitToLast(ORDERS_PER_PAGE);
+            }
+
+            try {
+                const snapshot = await query.once('value');
+                if (!loadMore) ordersTableBody.innerHTML = '';
+                
+                const data = snapshot.val();
+                if (!data) {
+                    if (!loadMore) ordersTableBody.innerHTML = getPlaceholderHTML('empty', 'noData');
+                    if (loadMoreContainer) loadMoreContainer.style.display = 'none';
+                    return;
+                }
+
+                const entries = Object.entries(data).sort((a, b) => b[1].createdAt - a[1].createdAt);
+                
+                if (entries.length > 0) {
+                    lastLoadedOrderTimestamp = entries[entries.length - 1][1].createdAt;
+                }
+
+                const fragment = document.createDocumentFragment();
+                for (const [key, value] of entries) {
+                    allOrders[key] = value;
+                    fragment.appendChild(createOrderRow(key, value));
+                }
+                ordersTableBody.appendChild(fragment);
+
+                if (entries.length < ORDERS_PER_PAGE) {
+                    if (loadMoreContainer) loadMoreContainer.style.display = 'none';
+                } else {
+                    if (loadMoreContainer) loadMoreContainer.style.display = 'block';
+                }
+                hasLoadedOnce.orders = true;
+                renderDashboard();
+            } catch (error) {
+                console.error('Error loading orders:', error);
+                if (!loadMore) ordersTableBody.innerHTML = getPlaceholderHTML('error', 'errorLoading');
+            } finally {
+                isLoading.orders = false;
+                if(loadMore) loadMoreBtn.disabled = false;
+            }
+        }
+        const loadMoreOrdersBtn = document.getElementById('load-more-orders-btn');
+        if (loadMoreOrdersBtn) {
+            loadMoreOrdersBtn.addEventListener('click', () => loadPaginatedOrders(true));
+        }
+        // END: Orders Pagination Functions
+
+        // START: চার্ট রেন্ডারিং ফাংশন মুছে ফেলা হয়েছে
+        // function renderSalesChart() { ... }
+        // END: চার্ট রেন্ডারিং ফাংশন মুছে ফেলা হয়েছে
+        
+        function renderDashboard() {
+            document.getElementById('total-products-stat').textContent = Object.keys(allProducts).length;
+            document.getElementById('total-categories-stat').textContent = Object.keys(allCategories).length;
+            document.getElementById('total-orders-stat').textContent = Object.keys(allOrders).length;
+            document.getElementById('total-users-stat').textContent = Object.keys(allUsers).length;
+            
+            const totalRevenue = Object.values(allOrders).reduce((sum, order) => {
+                 return sum + (order.totals && order.totals.payable ? order.totals.payable : 0);
+            }, 0);
+            document.getElementById('total-revenue-stat').textContent = totalRevenue.toFixed(2);
+            
+            const now = new Date();
+            const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+            const monthlyRevenue = Object.values(allOrders)
+                .filter(order => new Date(order.createdAt) >= firstDayOfMonth)
+                .reduce((sum, order) => sum + (order.totals?.payable || 0), 0);
+            document.getElementById('monthly-revenue-stat').textContent = monthlyRevenue.toFixed(2);
+
+            const categorySales = {};
+            Object.values(allOrders).forEach(order => {
+                if (order.items) {
+                    order.items.forEach(item => {
+                        const product = allProducts[item.productId];
+                        if (product && product.categoryId) {
+                            categorySales[product.categoryId] = (categorySales[product.categoryId] || 0) + item.quantity;
+                        }
+                    });
+                }
+            });
+            const topCategoryId = Object.keys(categorySales).length > 0
+                ? Object.keys(categorySales).reduce((a, b) => categorySales[a] > categorySales[b] ? a : b)
+                : null;
+            document.getElementById('top-selling-category-stat').textContent = topCategoryId && allCategories[topCategoryId]
+                ? allCategories[topCategoryId].name
+                : 'N/A';
+
+            const productSales = {};
+            Object.values(allOrders).forEach(order => {
+                if(order.items) {
+                    order.items.forEach(item => {
+                        const id = item.productId;
+                        if(id && allProducts[id]) {
+                           productSales[id] = (productSales[id] || 0) + item.quantity;
+                        }
+                    });
+                }
+            });
+
+            const sortedProducts = Object.entries(productSales)
+                .sort(([, a], [, b]) => b - a)
+                .slice(0, 5);
+
+            const topSellingList = document.getElementById('top-selling-products-list');
+            if(topSellingList) {
+                if(sortedProducts.length > 0) {
+                    topSellingList.innerHTML = sortedProducts.map(([id, quantity]) => {
+                        const product = allProducts[id];
+                        return `<li>${product ? product.name : `ID: ${id}`} - <strong>${quantity}</strong> units sold</li>`;
+                    }).join('');
+                } else {
+                    topSellingList.innerHTML = '<li>কোনো বিক্রয় ডেটা নেই।</li>';
+                }
+            }
+            
+            const lowStockList = document.getElementById('low-stock-products-list');
+            if (lowStockList) {
+                const lowStockProducts = Object.entries(allProducts)
+                    .filter(([id, p]) => p.stock > 0 && p.stock <= 5)
+                    .sort(([, a], [, b]) => a.stock - b.stock);
+
+                if (lowStockProducts.length > 0) {
+                    lowStockList.innerHTML = lowStockProducts.map(([id, p]) => {
+                        return `<li>${p.name} - <strong>${p.stock}</strong> units left</li>`;
+                    }).join('');
+                } else {
+                    lowStockList.innerHTML = '<li>কম স্টকের কোনো পণ্য নেই।</li>';
+                }
+            }
+            // if (document.getElementById('dashboard-view').classList.contains('active')) {
+            //     renderSalesChart(); // চার্টের কল মুছে ফেলা হয়েছে
+            // }
+        }
+
+        function createProductRow(id, p) {
+            const strings = languageStrings[currentLang] || languageStrings.bn;
+            const tr = document.createElement('tr');
+            tr.dataset.id = id;
+            const stockLevel = p.stock > 0 ? p.stock : `<span style="color:var(--danger-color); font-weight:bold;">Out of Stock</span>`;
+            const featuredIndicator = p.isFeatured ? ' <span style="color: #f39c12;" title="Featured Product">⭐</span>' : '';
+            // START: বাল্ক অ্যাকশনের জন্য চেকবক্স যুক্ত করা হয়েছে
+            tr.innerHTML = `<td data-label="নির্বাচন"><input type="checkbox" class="product-checkbox" data-id="${id}"></td><td data-label="${strings.image}"><img src="${p.images?.[0] || ''}" class="table-image"></td> <td data-label="${strings.productName}">${p.name}${featuredIndicator}</td> <td data-label="${strings.price}">${p.price} TK</td> <td data-label="${strings.code}">${p.code || 'N/A'}</td> <td data-label="${strings.stock}">${stockLevel}</td> <td class="actions-cell" data-label="${strings.actions}"><button class="btn btn-secondary edit-product-btn btn-sm" data-id="${id}"><i class="fas fa-edit"></i></button> <button class="btn btn-danger delete-product-btn btn-sm" data-id="${id}"><i class="fas fa-trash"></i></button></td>`;
+            // END: বাল্ক অ্যাকশনের জন্য চেকবক্স যুক্ত করা হয়েছে
+            return tr;
+        }
+        
+        function createCategoryRow(id, cat, level = 0) {
+            const strings = languageStrings[currentLang] || languageStrings.bn;
+            const tr = document.createElement('tr');
+            tr.dataset.id = id;
+            
+            let categoryNameCell = `<td data-label="${strings.categoryName}">${cat.name}</td>`;
+            if (level > 0) {
+                categoryNameCell = `<td data-label="${strings.categoryName}" class="indented-category">${cat.name}</td>`;
+            }
+            
+            tr.innerHTML = `<td data-label="${strings.image}"><img src="${cat.img}" class="table-image"></td> ${categoryNameCell} <td class="actions-cell" data-label="${strings.actions}"><button class="btn btn-secondary edit-category-btn" data-id="${id}"><i class="fas fa-edit"></i></button> <button class="btn btn-danger delete-category-btn" data-id="${id}"><i class="fas fa-trash"></i></button></td>`;
+            return tr;
+        }
+
+        function createOrderRow(id, order) {
+            const strings = languageStrings[currentLang] || languageStrings.bn;
+            const tr = document.createElement('tr');
+            tr.dataset.id = id;
+            const statuses = appSettings.orderStatuses || [
+                {key: 'pending', label: 'Pending', deletable: false},
+                {key: 'shipped', label: 'Shipped', deletable: false},
+                {key: 'delivered', label: 'Delivered', deletable: false},
+                {key: 'cancelled', label: 'Cancelled', deletable: false}
+            ];
+            const statusOptions = statuses.map(s => `<option value="${s.key}" ${order.status === s.key ? 'selected' : ''}>${s.label}</option>`).join('');
+            // START: বিস্তারিত দেখার জন্য বাটন যুক্ত করা হয়েছে
+            tr.innerHTML = `<td data-label="${strings.invoiceNo}">${id}</td> <td data-label="${strings.customerName}">${order.customer.name}</td> <td data-label="${strings.date}">${new Date(order.createdAt).toLocaleDateString('bn-BD')}</td> <td data-label="${strings.totalAmount}">${order.totals.payable.toFixed(2)} TK</td> <td data-label="${strings.status}"><select class="status-select ${order.status}" data-id="${id}">${statusOptions}</select></td><td class="actions-cell" data-label="কার্যক্রম"><button class="btn btn-primary btn-sm view-order-details-btn" data-id="${id}">বিস্তারিত</button></td>`;
+            // END: বিস্তারিত দেখার জন্য বাটন যুক্ত করা হয়েছে
+            return tr;
+        }
+        
+        function createUserCard(uid, user) {
+             const card = document.createElement('div');
+             card.className = 'user-card';
+             card.dataset.uid = uid;
+             const isBlocked = user.isBlocked === true;
+             const blockedStatus = isBlocked ? '<span style="color:var(--danger-color); font-weight:bold;"> (Blocked)</span>' : '';
+             const blockButtonText = isBlocked ? 'Unblock' : 'Block';
+             const blockButtonClass = isBlocked ? 'btn-success' : 'btn-warning';
+
+             card.innerHTML = `<h4>${user.name}${blockedStatus}</h4><p><i class="fas fa-phone"></i> ${user.mobile}</p><p><i class="fas fa-envelope"></i> ${user.email || 'N/A'}</p><div class="user-card-actions"><button class="btn btn-primary btn-sm view-details-btn" data-uid="${uid}">View Details</button><button class="btn ${blockButtonClass} btn-sm block-user-btn" data-uid="${uid}">${blockButtonText}</button><button class="btn btn-danger btn-sm delete-user-btn" data-uid="${uid}">Delete</button></div>`;
+             return card;
+        }
+        
+        function createCouponRow(code, coupon) {
+            const strings = languageStrings[currentLang] || languageStrings.bn;
+            const tr = document.createElement('tr');
+            tr.dataset.id = code;
+            const discountText = coupon.value.toString().includes('%') ? coupon.value : `${coupon.value} TK`;
+            const minSpendText = coupon.minSpend ? `${coupon.minSpend} TK` : 'N/A';
+            const expiryText = coupon.expiryDate ? new Date(coupon.expiryDate).toLocaleDateString('bn-BD') : 'N/A';
+            tr.innerHTML = `<td data-label="${strings.couponCode}">${code}</td> <td data-label="${strings.discountValue}">${discountText}</td> <td data-label="ন্যূনতম খরচ">${minSpendText}</td> <td data-label="মেয়াদ শেষ">${expiryText}</td> <td class="actions-cell" data-label="${strings.actions}"><button class="btn btn-danger delete-coupon-btn" data-id="${code}"><i class="fas fa-trash"></i></button></td>`;
+            return tr;
+        }
+
+        function renderReviewsAdmin() {
+            if (!reviewsContainer) return;
+            reviewsContainer.innerHTML = '';
+            const strings = languageStrings[currentLang] || languageStrings.bn;
+
+            if (Object.keys(allReviews).length === 0) {
+                reviewsContainer.innerHTML = getPlaceholderHTML('empty', 'noData');
+                return;
+            }
+            const fragment = document.createDocumentFragment();
+            for (const productId in allReviews) {
+                const product = allProducts[productId];
+                if (product) {
+                    for (const userId in allReviews[productId]) {
+                        const review = allReviews[productId][userId];
+                        const card = document.createElement('div');
+                        card.className = 'review-card';
+                        card.innerHTML = `<div class="review-card-header"><div><h4>${product.name}</h4><p class="review-by">${strings.reviewBy}: ${review.userName} (${new Date(review.createdAt).toLocaleDateString('bn-BD')})</p></div><button class="btn btn-danger btn-sm delete-review-btn" data-product-id="${productId}" data-user-id="${userId}"><i class="fas fa-trash"></i></button></div><div class="review-stars">${'★'.repeat(review.rating)}${'☆'.repeat(5 - review.rating)}</div><p class="review-text">${review.text}</p>`;
+                        fragment.appendChild(card);
+                    }
+                }
+            }
+            reviewsContainer.appendChild(fragment);
+        }
+
+        function renderProductsTable() { 
+            if (productsTableBody) {
+                productsTableBody.innerHTML = ''; 
+                Object.entries(allProducts).forEach(([id, p]) => productsTableBody.appendChild(createProductRow(id, p))); 
+            }
+        }
+        
+        function showConfirmationModal(titleKey, message, onConfirm) {
+            const strings = languageStrings[currentLang] || languageStrings.bn;
+            const confirmationHTML = `<p>${message}</p><div class="modal-footer"><button type="button" class="btn btn-secondary modal-cancel-btn">${strings.cancel}</button><button type="button" class="btn btn-danger" id="confirm-delete-btn">${strings.confirmDelete}</button></div>`;
+            openModal(titleKey, confirmationHTML);
+            const confirmBtn = document.getElementById('confirm-delete-btn');
+            if (confirmBtn) confirmBtn.addEventListener('click', () => { onConfirm(); closeModal(); }, { once: true });
+        }
+        
+        const categoryFormHTML = (c = {}) => {
+            const strings = languageStrings[currentLang] || languageStrings.bn;
+            let parentOptions = `<option value="">-- এটি একটি মূল বিভাগ (None) --</option>`;
+            Object.entries(allCategories).filter(([,cat]) => !cat.parentId).forEach(([id, cat]) => {
+                if (c.id !== id) parentOptions += `<option value="${id}" ${c.parentId === id ? 'selected' : ''}>${cat.name}</option>`;
+            });
+            return `<form id="category-form" data-id="${c.id || ''}"><div class="form-group"><label for="category-name">${strings.categoryNameLabel}</label><input type="text" id="category-name" value="${c.name || ''}" required></div><div class="form-group"><label for="category-image">${strings.imageURLLabel}</label><input type="text" id="category-image" value="${c.img || ''}" required></div><div class="form-group"><label for="category-icon">আইকন ক্লাস (যেমন: fa-tshirt)</label><input type="text" id="category-icon" value="${c.icon || ''}" placeholder="fas fa-tag"></div><div class="form-group"><label for="category-parent">মূল বিভাগ (Parent Category)</label><select id="category-parent">${parentOptions}</select></div><div class="modal-footer"><button type="button" class="btn btn-secondary modal-cancel-btn">${strings.cancel}</button><button type="submit" class="btn btn-primary">${strings.save}</button></div></form>`;
+        };
+
+        const getCategoryOptionsHTML = (selectedId = null) => { 
+            const strings = languageStrings[currentLang] || languageStrings.bn;
+            let options = `<option value="">-- ${strings.selectCategory} --</option>`; 
+            Object.entries(allCategories).forEach(([id, cat]) => { options += `<option value="${id}" ${id === selectedId ? 'selected' : ''}>${cat.name}</option>`; }); 
+            return options; 
+        }
+
+        const productFormHTML = (p = {}) => {
+            const strings = languageStrings[currentLang] || languageStrings.bn;
+            const isChecked = p.isFeatured ? 'checked' : '';
+            // START: Description now uses a simple textarea, TinyMCE will enhance it.
+            return `<form id="product-form" data-id="${p.id||''}"><div class="form-group"><label for="product-category">${strings.categoryLabel}</label><select id="product-category" required>${getCategoryOptionsHTML(p.categoryId)}</select></div><div class="form-group"><label for="product-name">${strings.productName}</label><input type="text" id="product-name" value="${p.name||''}" required></div><div class="form-group"><label for="product-price">${strings.priceLabel}</label><input type="number" id="product-price" value="${p.price||''}" required></div><div class="form-group"><label for="product-code">${strings.codeLabel}</label><input type="text" id="product-code" value="${p.code||''}"></div><div class="form-group"><label for="product-sizes">${strings.sizesLabel}</label><input type="text" id="product-sizes" value="${p.sizes ? p.sizes.join(',') : ''}" placeholder="M,L,XL"></div><div class="form-group"><label for="product-stock">${strings.stockLabel}</label><input type="number" id="product-stock" value="${p.stock||0}" required></div><div class="form-group"><label for="product-image">${strings.imageURLLabelProduct}</label><input type="text" id="product-image" value="${p.images?p.images[0]:''}" required></div><div class="form-group"><label for="product-description">${strings.descriptionLabel}</label><textarea id="product-description">${p.descriptionHTML||''}</textarea></div><div class="form-group form-group-checkbox"><input type="checkbox" id="product-featured" ${isChecked}><label for="product-featured">Featured Product</label></div><div class="modal-footer"><button type="button" class="btn btn-secondary modal-cancel-btn">${strings.cancel}</button><button type="submit" class="btn btn-primary">${strings.save}</button></div></form>`;
+            // END: Description now uses a simple textarea
+        }
+
+        const couponFormHTML = () => {
+            const strings = languageStrings[currentLang] || languageStrings.bn;
+            return `<form id="coupon-form"><div class="form-group"><label for="coupon-code">${strings.couponCode}</label><input type="text" id="coupon-code" required></div><div class="form-group"><label for="coupon-value">${strings.discountValue}</label><input type="text" id="coupon-value" placeholder="10% অথবা 100" required><small>${strings.discountValueHelpText}</small></div><div class="form-group"><label for="coupon-min-spend">ন্যূনতম খরচ (TK)</label><input type="number" id="coupon-min-spend" placeholder="500"></div><div class="form-group"><label for="coupon-expiry">মেয়াদ শেষের তারিখ</label><input type="date" id="coupon-expiry"></div><div class="modal-footer"><button type="button" class="btn btn-secondary modal-cancel-btn">${strings.cancel}</button><button type="submit" class="btn btn-primary">${strings.save}</button></div></form>`;
+        }
+        const paymentMethodFormHTML = (pm = {}) => {
+            const strings = languageStrings[currentLang] || languageStrings.bn;
+            return `<form id="payment-method-form" data-id="${pm.id || ''}"><div class="form-group"><label for="pm-name">নাম</label><input type="text" id="pm-name" value="${pm.name || ''}" required></div><div class="form-group"><label for="pm-number">নম্বর</label><input type="text" id="pm-number" value="${pm.number || ''}" required></div><div class="form-group"><label for="pm-type">ধরন</label><input type="text" id="pm-type" placeholder="যেমন: Send Money" value="${pm.type || ''}"></div><div class="form-group"><label for="pm-image">লোগো URL</label><input type="url" id="pm-image" value="${pm.imageUrl || ''}" required></div><div class="form-group"><label> দৃশ্যমান</label><select id="pm-enabled"><option value="true" ${pm.enabled !== false ? 'selected': ''}>হ্যাঁ</option><option value="false" ${pm.enabled === false ? 'selected' : ''}>না</option></select></div><div class="modal-footer"><button type="button" class="btn btn-secondary modal-cancel-btn">${strings.cancel}</button><button type="submit" class="btn btn-primary">${strings.save}</button></div></form>`;
+        }
+        
+        const menuItemFormHTML = (item = {}, path = '') => {
+            const strings = languageStrings[currentLang] || languageStrings.bn;
+            const categoryOptions = Object.entries(allCategories).map(([id, cat]) => 
+                `<option value="${id}" ${item.categoryId === id ? 'selected' : ''}>${cat.name}</option>`
+            ).join('');
+
+            return `<form id="menu-item-form" data-path="${path}">
+                <div class="form-group">
+                    <label for="menu-item-name">মেনুর নাম</label>
+                    <input type="text" id="menu-item-name" value="${item.name || ''}" required>
+                </div>
+                <div class="form-group">
+                    <label for="menu-item-icon">আইকন ক্লাস (যেমন: fas fa-tshirt)</label>
+                    <input type="text" id="menu-item-icon" value="${item.icon || ''}" placeholder="fas fa-tag">
+                </div>
+                <div class="form-group">
+                    <label for="menu-item-category">লিংক করা ক্যাটাগরি (ঐচ্ছিক)</label>
+                    <select id="menu-item-category">
+                        <option value="">-- কোনোটিই নয় --</option>
+                        ${categoryOptions}
+                    </select>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary modal-cancel-btn">${strings.cancel}</button>
+                    <button type="submit" class="btn btn-primary">${strings.save}</button>
+                </div>
+            </form>`;
+        };
+        
+        const addCategoryBtn = document.getElementById('add-category-btn');
+        if (addCategoryBtn) addCategoryBtn.addEventListener('click', () => openModal('addNewCategoryModalTitle', categoryFormHTML()));
+        
+        const addProductBtn = document.getElementById('add-product-btn');
+        if (addProductBtn) addProductBtn.addEventListener('click', () => openModal('addNewProductModalTitle', productFormHTML(), '800px'));
+
+        const addCouponBtn = document.getElementById('add-coupon-btn');
+        if (addCouponBtn) addCouponBtn.addEventListener('click', () => openModal('addNewCouponModalTitle', couponFormHTML()));
+
+        const addPaymentMethodBtn = document.getElementById('add-payment-method-btn');
+        if (addPaymentMethodBtn) addPaymentMethodBtn.addEventListener('click', () => openModal('নতুন পেমেন্ট মেথড', paymentMethodFormHTML()));
+
+        if (categoriesTableBody) {
+            categoriesTableBody.addEventListener('click', (e) => {
+                const btn = e.target.closest('button'); if (!btn) return; 
+                const id = btn.dataset.id;
+                
+                if (btn.classList.contains('edit-category-btn')) { 
+                    openModal('editCategoryModalTitle', categoryFormHTML({id, ...allCategories[id]})); 
+                }
+                else if (btn.classList.contains('delete-category-btn')) {
+                    const categoryName = allCategories[id]?.name;
+                    const subCategories = Object.keys(allCategories).filter(subId => allCategories[subId].parentId === id);
+                    let confirmationMessage = `আপনি কি "${categoryName}" বিভাগটি মুছে ফেলতে নিশ্চিত?`;
+                    
+                    if(subCategories.length > 0) {
+                        confirmationMessage += ` এর অধীনে থাকা সকল উপ-বিভাগ এবং পণ্যও মুছে যাবে।`;
+                    } else {
+                        confirmationMessage += ` এর অধীনে থাকা সকল পণ্যও মুছে যাবে।`;
+                    }
+
+                    showConfirmationModal('deleteConfirmationTitle', confirmationMessage, () => {
+                        let updates = {};
+                        updates[`/categories/${id}`] = null;
+
+                        subCategories.forEach(subId => {
+                            updates[`/categories/${subId}`] = null;
+                            Object.keys(allProducts).filter(pId => allProducts[pId].categoryId === subId).forEach(pId => {
+                                updates[`/products/${pId}`] = null;
+                            });
+                        });
+                        
+                        Object.keys(allProducts).filter(pId => allProducts[pId].categoryId === id).forEach(pId => {
+                            updates[`/products/${pId}`] = null;
+                        });
+
+                        DB.ref().update(updates)
+                            .then(() => showToast('বিভাগ এবং সংশ্লিষ্ট সবকিছু সফলভাবে মোছা হয়েছে।'))
+                            .catch(err => showToast('ত্রুটি: ' + err.message, 'error'));
+                    });
+                }
+            });
+        }
+        
+        // START: বাল্ক ডিলিটের জন্য নতুন ইভেন্ট হ্যান্ডলার
+        const bulkActionsContainer = document.getElementById('bulk-actions-container');
+        const selectAllCheckbox = document.getElementById('select-all-products-checkbox');
+        const deleteSelectedBtn = document.getElementById('delete-selected-products-btn');
+
+        function updateBulkActionsVisibility() {
+            const selectedCheckboxes = document.querySelectorAll('.product-checkbox:checked');
+            if (selectedCheckboxes.length > 0) {
+                bulkActionsContainer.style.display = 'block';
+            } else {
+                bulkActionsContainer.style.display = 'none';
+            }
+        }
+        
+        if(selectAllCheckbox) {
+            selectAllCheckbox.addEventListener('change', (e) => {
+                const isChecked = e.target.checked;
+                document.querySelectorAll('.product-checkbox').forEach(checkbox => {
+                    checkbox.checked = isChecked;
+                });
+                updateBulkActionsVisibility();
+            });
+        }
+
+        if (productsTableBody) {
+            productsTableBody.addEventListener('change', (e) => {
+                if (e.target.classList.contains('product-checkbox')) {
+                    updateBulkActionsVisibility();
+                }
+            });
+
+            if(deleteSelectedBtn) {
+                deleteSelectedBtn.addEventListener('click', () => {
+                    const selectedCheckboxes = document.querySelectorAll('.product-checkbox:checked');
+                    if (selectedCheckboxes.length === 0) {
+                        showToast('প্রথমে পণ্য নির্বাচন করুন।', 'error');
+                        return;
+                    }
+
+                    const confirmationMessage = `আপনি কি নির্বাচিত ${selectedCheckboxes.length}টি পণ্য মুছে ফেলতে নিশ্চিত?`;
+                    showConfirmationModal('deleteConfirmationTitle', confirmationMessage, () => {
+                        const updates = {};
+                        selectedCheckboxes.forEach(checkbox => {
+                            const productId = checkbox.dataset.id;
+                            updates[`/products/${productId}`] = null;
+                        });
+
+                        DB.ref().update(updates)
+                            .then(() => {
+                                showToast(`${selectedCheckboxes.length}টি পণ্য সফলভাবে মোছা হয়েছে।`);
+                                updateBulkActionsVisibility();
+                                selectAllCheckbox.checked = false;
+                            })
+                            .catch(err => showToast('ত্রুটি: ' + err.message, 'error'));
+                    });
+                });
+            }
+        }
+        // END: বাল্ক ডিলিটের জন্য নতুন ইভেন্ট হ্যান্ডলার
+
+        if (productsTableBody) {
+            productsTableBody.addEventListener('click', (e) => {
+                const btn = e.target.closest('button');
+                if (!btn) return;
+                const id = btn.dataset.id;
+                if (btn.classList.contains('edit-product-btn')) { 
+                    openModal('editProductModalTitle', productFormHTML({id: id, ...allProducts[id]}), '800px'); 
+                }
+                else if (btn.classList.contains('delete-product-btn')) {
+                    const productName = allProducts[id]?.name;
+                    const confirmationMessage = `আপনি কি "${productName}" পণ্যটি মুছে ফেলতে নিশ্চিত?`;
+                    showConfirmationModal('deleteConfirmationTitle', confirmationMessage, () => {
+                        DB.remove(`/products/${id}`)
+                            .then(() => showToast('পণ্য সফলভাবে মোছা হয়েছে।'))
+                            .catch(err => showToast('ত্রুটি: ' + err.message, 'error'));
+                    });
+                }
+            });
+        }
+        
+        if (usersContainer) {
+            usersContainer.addEventListener('click', e => {
+                const button = e.target.closest('button');
+                if (!button) return;
+                const uid = button.dataset.uid;
+                if (!uid) return;
+
+                if (button.classList.contains('block-user-btn')) {
+                    const user = allUsers[uid];
+                    const newBlockedStatus = !(user.isBlocked === true);
+                    DB.update(`/users/${uid}`, { isBlocked: newBlockedStatus })
+                        .then(() => showToast(`User ${newBlockedStatus ? 'blocked' : 'unblocked'} successfully.`))
+                        .catch(err => showToast('Error: ' + err.message, 'error'));
+                }
+                else if (button.classList.contains('delete-user-btn')) {
+                    showConfirmationModal('deleteConfirmationTitle', languageStrings[currentLang].deleteUserConfirmation, () => {
+                        DB.remove(`/users/${uid}`)
+                            .then(() => showToast('User deleted successfully.'))
+                            .catch(err => showToast('Error: ' + err.message, 'error'));
+                    });
+                }
+                else if (button.classList.contains('view-details-btn')) {
+                    showUserDetailsModal(uid);
+                }
+            });
+        }
+        
+        function showUserDetailsModal(uid) {
+            const user = allUsers[uid];
+            if (!user) return;
+
+            const userOrders = Object.entries(allOrders)
+                .filter(([, order]) => order.userId === uid)
+                .sort((a, b) => new Date(b[1].createdAt) - new Date(a[1].createdAt));
+
+            let ordersHTML;
+            if (userOrders.length > 0) {
+                ordersHTML = `<div class="table-wrapper" style="margin-top: 20px;">
+                                <h4>User Orders</h4>
+                                <table class="data-table">
+                                    <thead><tr><th>Invoice No</th><th>Date</th><th>Total</th><th>Status</th></tr></thead>
+                                    <tbody>`;
+                userOrders.forEach(([id, order]) => {
+                    ordersHTML += `<tr>
+                                    <td>${id}</td>
+                                    <td>${new Date(order.createdAt).toLocaleDateString('bn-BD')}</td>
+                                    <td>${order.totals.payable.toFixed(2)} TK</td>
+                                    <td>${order.status}</td>
+                                   </tr>`;
+                });
+                ordersHTML += `</tbody></table></div>`;
+            } else {
+                ordersHTML = `<p style="margin-top: 20px;">এই ব্যবহারকারীর কোনো অর্ডার পাওয়া যায়নি।</p>`;
+            }
+
+            const modalHTML = `
+                <div>
+                    <p><strong>Name:</strong> ${user.name}</p>
+                    <p><strong>Mobile:</strong> ${user.mobile}</p>
+                    <p><strong>Email:</strong> ${user.email || 'N/A'}</p>
+                    <p><strong>Address:</strong> ${user.address || 'N/A'}</p>
+                </div>
+                ${ordersHTML}`;
+            
+            openModal(`User Details: ${user.name}`, modalHTML, '800px');
+        }
+        
+        // START: অর্ডার বিস্তারিত ভিউ এর জন্য নতুন ফাংশন
+        function showOrderDetailsModal(orderId) {
+            const order = allOrders[orderId];
+            if (!order) {
+                showToast('অর্ডার পাওয়া যায়নি।', 'error');
+                return;
+            }
+
+            const itemsHTML = order.items.map(item => `
+                <tr>
+                    <td>${item.name}</td>
+                    <td>${item.size || 'N/A'}</td>
+                    <td>${item.quantity}</td>
+                    <td>${item.price.toFixed(2)}</td>
+                    <td>${(item.quantity * item.price).toFixed(2)}</td>
+                </tr>
+            `).join('');
+
+            const modalHTML = `
+                <h4>গ্রাহকের বিবরণ</h4>
+                <p><strong>নাম:</strong> ${order.customer.name}</p>
+                <p><strong>মোবাইল:</strong> ${order.customer.mobile}</p>
+                <p><strong>ঠিকানা:</strong> ${order.customer.address}</p>
+                <hr style="margin: 15px 0;">
+                <h4>অর্ডার বিবরণ</h4>
+                <p><strong>ইনভয়েস নং:</strong> ${orderId}</p>
+                <p><strong>তারিখ:</strong> ${new Date(order.createdAt).toLocaleString('bn-BD')}</p>
+                <p><strong>স্ট্যাটাস:</strong> <span style="font-weight: bold; text-transform: capitalize;">${order.status}</span></p>
+                
+                <table class="order-details-table">
+                    <thead>
+                        <tr>
+                            <th>পণ্য</th>
+                            <th>সাইজ</th>
+                            <th>পরিমাণ</th>
+                            <th>মূল্য</th>
+                            <th>মোট</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${itemsHTML}
+                    </tbody>
+                </table>
+                <div class="order-details-totals">
+                    <p>Subtotal: ${order.totals.subtotal.toFixed(2)} TK</p>
+                    <p>Shipping: ${order.totals.shipping.toFixed(2)} TK</p>
+                    ${order.totals.discount > 0 ? `<p>Discount: -${order.totals.discount.toFixed(2)} TK</p>` : ''}
+                    <hr>
+                    <p><strong>Total Payable: ${order.totals.payable.toFixed(2)} TK</strong></p>
+                </div>
+            `;
+            
+            openModal(`অর্ডার বিবরণ - #${orderId}`, modalHTML, '800px');
+        }
+        // END: অর্ডার বিস্তারিত ভিউ এর জন্য নতুন ফাংশন
+
+        if (ordersTableBody) {
+            ordersTableBody.addEventListener('click', (e) => {
+                const btn = e.target.closest('.view-order-details-btn');
+                if (btn) {
+                    const orderId = btn.dataset.id;
+                    showOrderDetailsModal(orderId);
+                }
+            });
+
+            ordersTableBody.addEventListener('change', (e) => {
+                if (e.target.classList.contains('status-select')) {
+                    const selectElement = e.target;
+                    const newStatus = selectElement.value; 
+                    const orderId = selectElement.dataset.id;
+                    DB.update(`/orders/${orderId}`, { status: newStatus });
+                    selectElement.className = 'status-select';
+                    selectElement.classList.add(newStatus);
+                }
+            });
+        }
+        
+        if (couponsTableBody) {
+            couponsTableBody.addEventListener('click', e => {
+                const deleteBtn = e.target.closest('.delete-coupon-btn');
+                if(deleteBtn) {
+                    const code = deleteBtn.dataset.id;
+                    showConfirmationModal('deleteConfirmationTitle', 'আপনি কি এই কুপনটি মুছে ফেলতে নিশ্চিত?', () => {
+                        DB.remove(`/coupons/${code}`).then(() => showToast('কুপন সফলভাবে মোছা হয়েছে।'));
+                    });
+                }
+            });
+        }
+
+        if (reviewsContainer) {
+            reviewsContainer.addEventListener('click', e => {
+                const deleteBtn = e.target.closest('.delete-review-btn');
+                if (deleteBtn) {
+                    const { productId, userId } = deleteBtn.dataset;
+                    showConfirmationModal('deleteConfirmationTitle', languageStrings[currentLang].deleteReviewConfirmation, () => {
+                        DB.remove(`/reviews/${productId}/${userId}`).then(() => showToast('রিভিউ সফলভাবে মোছা হয়েছে।'));
+                    });
+                }
+            });
+        }
+        
+        function renderPaymentMethodsAdmin() {
+            const container = document.getElementById('payment-methods-container');
+            if(!container) return;
+            container.innerHTML = '';
+            const methods = appSettings.paymentMethods || {};
+            Object.entries(methods).forEach(([id, pm]) => {
+                const item = document.createElement('div');
+                item.className = 'payment-method-item';
+                item.innerHTML = `<img src="${pm.imageUrl}" alt="${pm.name}"><div class="payment-method-details"><strong>${pm.name}</strong><p>${pm.number}</p></div><div class="payment-method-actions"><button class="btn btn-danger btn-sm delete-pm-btn" data-id="${id}"><i class="fas fa-trash"></i></button></div>`;
+                container.appendChild(item);
+            });
+            document.querySelectorAll('.delete-pm-btn').forEach(btn => btn.addEventListener('click', (e) => {
+                const id = e.currentTarget.dataset.id;
+                showConfirmationModal('deleteConfirmationTitle', 'আপনি কি এই পেমেন্ট মেথডটি মুছে ফেলতে নিশ্চিত?', () => {
+                    DB.remove(`/settings/paymentMethods/${id}`).then(() => showToast('মেথড সফলভাবে মোছা হয়েছে।'));
+                });
+            }));
+        }
+
+        function renderHomepageSectionsAdmin() {
+            const container = document.getElementById('homepage-sections-container');
+            if(!container) return;
+            container.innerHTML = '';
+            const sections = appSettings.homepageLayout || [];
+            
+            sections.sort((a, b) => a.order - b.order).forEach((section, index) => {
+                const item = document.createElement('div');
+                item.className = 'homepage-section-item';
+                item.dataset.index = index;
+                item.innerHTML = `<span><strong>${section.order}. ${section.title}</strong> (Tag: ${section.tag})</span><div class="controls"><button type="button" class="btn btn-secondary btn-sm move-section-up" ${index === 0 ? 'disabled' : ''}><i class="fas fa-arrow-up"></i></button><button type="button" class="btn btn-secondary btn-sm move-section-down" ${index === sections.length - 1 ? 'disabled' : ''}><i class="fas fa-arrow-down"></i></button><button type="button" class="btn btn-danger btn-sm delete-section"><i class="fas fa-trash"></i></button></div>`;
+                container.appendChild(item);
+            });
+        }
+        
+        function openSidebarMenuManager() {
+            function buildMenuHtml(items, parentPath = '') {
+                if (!items || items.length === 0) return '';
+                let html = '<ul style="list-style-type: none; padding-left: 20px;">';
+                items.forEach((item, index) => {
+                    const currentPath = parentPath ? `${parentPath}.submenu.${index}` : `${index}`;
+                    html += `<li style="margin-bottom: 10px; background: #f4f4f4; padding: 10px; border-radius: 5px;"><div><i class="${item.icon || 'fas fa-tag'}"></i> <strong>${item.name}</strong> <br><small>Category Link: ${item.categoryId || 'N/A'}</small></div><div style="margin-top: 5px;"><button type="button" class="btn btn-secondary btn-sm add-submenu-item-btn" data-path="${currentPath}">সাব-মেনু যোগ</button><button type="button" class="btn btn-secondary btn-sm edit-menu-item-btn" data-path="${currentPath}">এডিট</button><button type="button" class="btn btn-danger btn-sm delete-menu-item-btn" data-path="${currentPath}">ডিলিট</button></div>${buildMenuHtml(item.submenu, currentPath)}</li>`;
+                });
+                html += '</ul>';
+                return html;
+            }
+            const menuHtml = `<div id="sidebar-menu-editor">${buildMenuHtml(appSettings.sidebarMenu || [])}</div><button type="button" class="btn btn-primary" id="add-top-level-menu-item-btn" style="margin-top: 20px;"><i class="fas fa-plus"></i> টপ-লেভেল মেনু যোগ করুন</button>`;
+            openModal('সাইডবার মেনু ম্যানেজমেন্ট', menuHtml, '800px');
+        }
+        
+        function renderOrderStatusAdmin() {
+            const container = document.getElementById('order-status-list');
+            if(!container) return;
+            container.innerHTML = '';
+            const statuses = appSettings.orderStatuses || [];
+            statuses.forEach((status, index) => {
+                const item = document.createElement('div');
+                item.className = 'status-item';
+                item.dataset.index = index;
+                item.innerHTML = `<span>${status.label}</span>`;
+                if (status.deletable) {
+                    item.innerHTML += `<button type="button" class="btn btn-danger btn-sm delete-status-btn"><i class="fas fa-trash"></i></button>`;
+                }
+                container.appendChild(item);
+            });
+        }
+
+        function renderSettings() { 
+            const s = appSettings; 
+            document.getElementById('app-name-input').value = s.appName || ''; 
+            document.getElementById('app-logo-input').value = s.appLogo || ''; 
+            document.getElementById('theme-color-input').value = s.themeColor || '#008000';
+            document.getElementById('call-number-input').value = s.callNumber || ''; 
+            document.getElementById('slider-images-input').value = s.sliderImages ? s.sliderImages.join('\n') : '';
+            document.getElementById('announcement-text').value = s.announcement?.text || '';
+            document.getElementById('announcement-visibility').value = s.announcement?.visibility || 'hide';
+            document.getElementById('social-facebook').value = s.socialLinks?.facebook || '';
+            document.getElementById('social-instagram').value = s.socialLinks?.instagram || '';
+            document.getElementById('social-youtube').value = s.socialLinks?.youtube || '';
+            document.getElementById('social-whatsapp').value = s.socialLinks?.whatsapp || '';
+            document.getElementById('social-telegram').value = s.socialLinks?.telegram || '';
+            document.getElementById('social-tiktok').value = s.socialLinks?.tiktok || '';
+            renderHomepageSectionsAdmin();
+            document.getElementById('pdp-info-list').value = s.pdpInfoList ? s.pdpInfoList.join('\n') : '';
+            document.getElementById('inside-dhaka-charge').value = s.deliveryCharges?.insideDhaka || 70;
+            document.getElementById('outside-dhaka-charge').value = s.deliveryCharges?.outsideDhaka || 130;
+            document.getElementById('dhaka-suburb-charge').value = s.deliveryCharges?.dhakaSuburb || 100;
+            document.getElementById('free-shipping-threshold').value = s.deliveryCharges?.freeShippingThreshold || '';
+            document.getElementById('whatsapp-number-input').value = s.whatsappNumber || '';
+            document.getElementById('whatsapp-float-visibility').value = s.whatsappFloatVisibility || 'show';
+            document.getElementById('dark-mode-toggle-visibility').value = s.darkModeToggleVisibility || 'show';
+            renderPaymentMethodsAdmin();
+            document.getElementById('about-us-content').value = s.aboutUsContent || ''; 
+            document.getElementById('privacy-policy-content').value = s.privacyPolicyContent || ''; 
+            document.getElementById('terms-conditions-content').value = s.termsConditionsContent || ''; 
+            document.getElementById('ui-pdp-order-btn').value = s.uiTexts?.pdpOrderBtn || '';
+            document.getElementById('ui-pdp-ask-details').value = s.uiTexts?.pdpAskDetails || '';
+            document.getElementById('ui-checkout-header').value = s.uiTexts?.checkoutHeader || '';
+            
+            renderOrderStatusAdmin();
+            const dt = s.dynamicTexts || {};
+            document.getElementById('text-payment-page-notice').value = dt.paymentPageNotice || '';
+            document.getElementById('text-confirmation-msg').value = dt.confirmationMsg || '';
+            document.getElementById('text-how-to-order').value = dt.howToOrder || '';
+            document.getElementById('text-developer-credit').value = s.developerCredit || '';
+        }
+        
+        const settingsForm = document.getElementById('settings-form');
+        if (settingsForm) {
+            settingsForm.addEventListener('submit', (e) => { 
+                e.preventDefault(); 
+                const newSettings = { 
+                    appName: document.getElementById('app-name-input').value, 
+                    appLogo: document.getElementById('app-logo-input').value, 
+                    themeColor: document.getElementById('theme-color-input').value,
+                    callNumber: document.getElementById('call-number-input').value, 
+                    sliderImages: document.getElementById('slider-images-input').value.split('\n').filter(url => url.trim() !== ''),
+                    announcement: { text: document.getElementById('announcement-text').value, visibility: document.getElementById('announcement-visibility').value },
+                    socialLinks: {
+                        facebook: document.getElementById('social-facebook').value,
+                        instagram: document.getElementById('social-instagram').value,
+                        youtube: document.getElementById('social-youtube').value,
+                        whatsapp: document.getElementById('social-whatsapp').value,
+                        telegram: document.getElementById('social-telegram').value,
+                        tiktok: document.getElementById('social-tiktok').value,
+                    },
+                    homepageLayout: appSettings.homepageLayout || [],
+                    sidebarMenu: appSettings.sidebarMenu || [],
+                    pdpInfoList: document.getElementById('pdp-info-list').value.split('\n').filter(line => line.trim() !== ''),
+                    deliveryCharges: {
+                        insideDhaka: parseInt(document.getElementById('inside-dhaka-charge').value),
+                        outsideDhaka: parseInt(document.getElementById('outside-dhaka-charge').value),
+                        dhakaSuburb: parseInt(document.getElementById('dhaka-suburb-charge').value),
+                        freeShippingThreshold: parseInt(document.getElementById('free-shipping-threshold').value) || 0
+                    },
+                    whatsappNumber: document.getElementById('whatsapp-number-input').value, 
+                    whatsappFloatVisibility: document.getElementById('whatsapp-float-visibility').value,
+                    darkModeToggleVisibility: document.getElementById('dark-mode-toggle-visibility').value,
+                    paymentMethods: appSettings.paymentMethods || {},
+                    aboutUsContent: document.getElementById('about-us-content').value,
+                    privacyPolicyContent: document.getElementById('privacy-policy-content').value,
+                    termsConditionsContent: document.getElementById('terms-conditions-content').value,
+                    uiTexts: {
+                        pdpOrderBtn: document.getElementById('ui-pdp-order-btn').value,
+                        pdpAskDetails: document.getElementById('ui-pdp-ask-details').value,
+                        checkoutHeader: document.getElementById('ui-checkout-header').value,
+                    },
+                    orderStatuses: appSettings.orderStatuses || [],
+                    dynamicTexts: {
+                        paymentPageNotice: document.getElementById('text-payment-page-notice').value,
+                        confirmationMsg: document.getElementById('text-confirmation-msg').value,
+                        howToOrder: document.getElementById('text-how-to-order').value,
+                    },
+                    developerCredit: document.getElementById('text-developer-credit').value
+                }; 
+                DB.set('/settings', newSettings).then(() => showToast('সেটিং সফলভাবে সংরক্ষণ করা হয়েছে!')); 
+            });
+        }
+        
+        const addHomepageSectionForm = document.getElementById('add-homepage-section-form');
+        if (addHomepageSectionForm) {
+            addHomepageSectionForm.addEventListener('submit', e => {
+                e.preventDefault();
+                const title = document.getElementById('section-title-input').value;
+                const tag = document.getElementById('section-tag-input').value;
+                if (!appSettings.homepageLayout) appSettings.homepageLayout = [];
+                appSettings.homepageLayout.push({ title, tag, order: appSettings.homepageLayout.length + 1 });
+                renderHomepageSectionsAdmin();
+                e.target.reset();
+            });
+        }
+
+        const homepageSectionsContainer = document.getElementById('homepage-sections-container');
+        if (homepageSectionsContainer) {
+            homepageSectionsContainer.addEventListener('click', e => {
+                const btn = e.target.closest('button');
+                if (!btn) return;
+                const item = btn.closest('.homepage-section-item');
+                const index = parseInt(item.dataset.index);
+                const sections = appSettings.homepageLayout;
+
+                if (btn.classList.contains('delete-section')) sections.splice(index, 1);
+                else if (btn.classList.contains('move-section-up') && index > 0) [sections[index], sections[index - 1]] = [sections[index - 1], sections[index]];
+                else if (btn.classList.contains('move-section-down') && index < sections.length - 1) [sections[index], sections[index + 1]] = [sections[index + 1], sections[index]];
+                
+                sections.forEach((sec, i) => sec.order = i + 1);
+                renderHomepageSectionsAdmin();
+            });
+        }
+        
+        const addOrderStatusForm = document.getElementById('add-order-status-form');
+        if(addOrderStatusForm) {
+            addOrderStatusForm.addEventListener('submit', e => {
+                e.preventDefault();
+                const label = document.getElementById('new-status-label-input').value.trim();
+                if (label) {
+                    const key = label.toLowerCase().replace(/\s+/g, '-');
+                    appSettings.orderStatuses.push({ key, label, deletable: true });
+                    renderOrderStatusAdmin();
+                    e.target.reset();
+                }
+            });
+        }
+        const orderStatusListContainer = document.getElementById('order-status-list');
+        if(orderStatusListContainer) {
+            orderStatusListContainer.addEventListener('click', e => {
+                const btn = e.target.closest('.delete-status-btn');
+                if(btn) {
+                    const item = btn.closest('.status-item');
+                    const index = parseInt(item.dataset.index);
+                    appSettings.orderStatuses.splice(index, 1);
+                    renderOrderStatusAdmin();
+                }
+            });
+        }
+
+        const manageSidebarMenuBtn = document.getElementById('manage-sidebar-menu-btn');
+        if (manageSidebarMenuBtn) manageSidebarMenuBtn.addEventListener('click', openSidebarMenuManager);
+
+        if(modalBody) {
+            modalBody.addEventListener('click', e => {
+                const btn = e.target.closest('button');
+                if (!btn) return;
+
+                function getObjectByPath(obj, path) {
+                    if (!path) return undefined;
+                    const parts = path.split('.');
+                    let current = obj;
+                    for (let i = 0; i < parts.length; i++) {
+                        if (current === undefined) return undefined;
+                        if (Array.isArray(current) && !isNaN(parts[i])) {
+                            current = current[parseInt(parts[i])];
+                        } else {
+                            current = current[parts[i]];
+                        }
+                    }
+                    return current;
+                }
+
+                function getParentAndIndex(obj, path) {
+                    if (!path) return { parent: obj, index: -1 };
+                    const parts = path.split('.');
+                    const index = parseInt(parts.pop());
+                    let parent = obj;
+                    if (parts.length > 0) {
+                        const parentPath = parts.join('.');
+                        parent = getObjectByPath(obj, parentPath);
+                    }
+                    return { parent, index };
+                }
+                
+                if (btn.id === 'add-top-level-menu-item-btn') {
+                     if (!appSettings.sidebarMenu) appSettings.sidebarMenu = [];
+                    const newIndex = appSettings.sidebarMenu.length;
+                    openModal('নতুন মেনু যোগ করুন', menuItemFormHTML({}, `${newIndex}`));
+                } else if (btn.classList.contains('add-submenu-item-btn')) {
+                    const path = btn.dataset.path;
+                    const parentItem = getObjectByPath({submenu: appSettings.sidebarMenu}, path);
+                    if (parentItem) {
+                        if (!parentItem.submenu) parentItem.submenu = [];
+                        const newIndex = parentItem.submenu.length;
+                        const newPath = `${path}.submenu.${newIndex}`;
+                        openModal('নতুন সাব-মেনু যোগ করুন', menuItemFormHTML({}, newPath));
+                    }
+                } else if (btn.classList.contains('edit-menu-item-btn')) {
+                    const path = btn.dataset.path;
+                    const item = getObjectByPath({submenu: appSettings.sidebarMenu}, path);
+                    if (item) {
+                        openModal('মেনু এডিট করুন', menuItemFormHTML(item, path));
+                    }
+                } 
+                else if (btn.classList.contains('delete-menu-item-btn')) {
+                    if (confirm("আপনি কি এই মেনুটি মুছে ফেলতে নিশ্চিত?")) {
+                        const path = btn.dataset.path;
+                        const { parent, index } = getParentAndIndex({submenu: appSettings.sidebarMenu}, path);
+                        if (parent && parent.submenu && parent.submenu[index]) {
+                            parent.submenu.splice(index, 1);
+                            openSidebarMenuManager();
+                        }
+                    }
+                }
+            });
+            
+            modalBody.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const form = e.target;
+                const submitBtn = form.querySelector('button[type="submit"]');
+                const originalBtnHTML = submitBtn.innerHTML;
+                const strings = languageStrings[currentLang] || languageStrings.bn;
+
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${strings.saving}`;
+                
+                try {
+                    if (form.id === 'product-form') {
+                        const pId = form.dataset.id;
+                        // START: Get content from Rich Text Editor
+                        const descriptionContent = tinymce.get('product-description').getContent();
+                        // END: Get content from Rich Text Editor
+                        const productData = { name: form.querySelector('#product-name').value, price: parseFloat(form.querySelector('#product-price').value), code: form.querySelector('#product-code').value, images: [form.querySelector('#product-image').value], descriptionHTML: descriptionContent, categoryId: form.querySelector('#product-category').value, sizes: form.querySelector('#product-sizes').value.split(',').map(s => s.trim()).filter(s => s), stock: parseInt(form.querySelector('#product-stock').value), isFeatured: form.querySelector('#product-featured').checked };
+                        if (pId) await DB.update(`/products/${pId}`, productData);
+                        else await DB.push('/products', productData);
+                    }
+                    if (form.id === 'category-form') {
+                        const cId = form.dataset.id;
+                        const parentId = form.querySelector('#category-parent').value;
+                        const categoryData = { name: form.querySelector('#category-name').value, img: form.querySelector('#category-image').value, icon: form.querySelector('#category-icon').value, ...(parentId && { parentId: parentId }) };
+                        if (cId) {
+                            if (!parentId) categoryData.parentId = null;
+                            await DB.update(`/categories/${cId}`, categoryData);
+                        } else { await DB.push('/categories', categoryData); }
+                    }
+                    if (form.id === 'coupon-form') {
+                        const code = form.querySelector('#coupon-code').value.toUpperCase();
+                        const couponData = { value: form.querySelector('#coupon-value').value, minSpend: parseFloat(form.querySelector('#coupon-min-spend').value) || 0, expiryDate: form.querySelector('#coupon-expiry').value || null };
+                        await DB.set(`/coupons/${code}`, couponData);
+                    }
+                    if(form.id === 'payment-method-form') {
+                        const pmData = { name: form.querySelector('#pm-name').value, number: form.querySelector('#pm-number').value, type: form.querySelector('#pm-type').value, imageUrl: form.querySelector('#pm-image').value, enabled: form.querySelector('#pm-enabled').value === 'true' };
+                        await DB.push('/settings/paymentMethods', pmData);
+                    }
+                    if (form.id === 'menu-item-form') {
+                        const path = form.dataset.path;
+                        const newItemData = {
+                            name: form.querySelector('#menu-item-name').value,
+                            icon: form.querySelector('#menu-item-icon').value,
+                            categoryId: form.querySelector('#menu-item-category').value,
+                            submenu: [] 
+                        };
+
+                        if (!path) return;
+                        const parts = path.split('.');
+                        let currentLevel = appSettings.sidebarMenu;
+                        
+                        for (let i = 0; i < parts.length - 1; i++) {
+                             if (Array.isArray(currentLevel)) {
+                                 currentLevel = currentLevel[parseInt(parts[i])];
+                             } else {
+                                 currentLevel = currentLevel[parts[i]];
+                             }
+                        }
+
+                        const finalIndex = parseInt(parts[parts.length - 1]);
+                        const existingItem = Array.isArray(currentLevel) ? currentLevel[finalIndex] : undefined;
+
+                        if (existingItem) {
+                            newItemData.submenu = existingItem.submenu || [];
+                            currentLevel[finalIndex] = newItemData;
+                        } else {
+                             if (!Array.isArray(currentLevel)) {
+                                 if (!currentLevel.submenu) currentLevel.submenu = [];
+                                 currentLevel = currentLevel.submenu;
+                            }
+                            currentLevel.push(newItemData);
+                        }
+                        
+                        openSidebarMenuManager();
+                    }
+                    closeModal(); 
+                    showToast('তথ্য সফলভাবে সংরক্ষণ করা হয়েছে।');
+                } catch (error) { 
+                    console.error("Form submission error:", error);
+                    showToast("ত্রুটি: " + error.message, 'error'); 
+                } finally { 
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalBtnHTML;
+                }
+            });
+        }
+        
+        function attachRealtimeListeners() {
+            DB.ref('/products').on('child_added', snap => {
+                allProducts[snap.key] = snap.val();
+                if(document.getElementById('products-view').classList.contains('active')) renderProductsTable();
+                renderDashboard();
+            });
+            DB.ref('/products').on('child_changed', snap => {
+                allProducts[snap.key] = snap.val();
+                if(document.getElementById('products-view').classList.contains('active')) renderProductsTable();
+                renderDashboard();
+            });
+            DB.ref('/products').on('child_removed', snap => {
+                delete allProducts[snap.key];
+                if(document.getElementById('products-view').classList.contains('active')) renderProductsTable();
+                renderDashboard();
+            });
+
+            DB.ref('/categories').on('value', snap => { allCategories = snap.val() || {}; if(document.getElementById('categories-view').classList.contains('active')) loadInitialData('categories'); });
+            DB.ref('/coupons').on('value', snap => { allCoupons = snap.val() || {}; if(document.getElementById('coupons-view').classList.contains('active') && couponsTableBody) { couponsTableBody.innerHTML = ''; Object.entries(allCoupons).forEach(([id, c]) => couponsTableBody.appendChild(createCouponRow(id, c))); } });
+            DB.ref('/reviews').on('value', snap => { allReviews = snap.val() || {}; if(document.getElementById('reviews-view').classList.contains('active')) renderReviewsAdmin(); });
+
+            // START: Modified Orders Real-time Listeners
+            // This listener now only catches BRAND NEW orders in real-time
+            DB.ref('/orders').orderByChild('createdAt').startAt(initialLoadTimestamp).on('child_added', snap => {
+                // To avoid re-adding orders from the initial paginated load
+                if (snap.val().createdAt < initialLoadTimestamp) return;
+
+                allOrders[snap.key] = snap.val();
+                if (document.getElementById('orders-view').classList.contains('active') && ordersTableBody) {
+                    const newRow = createOrderRow(snap.key, snap.val());
+                    ordersTableBody.prepend(newRow); 
+                }
+                renderDashboard();
+            });
+            DB.ref('/orders').on('child_changed', snap => {
+                allOrders[snap.key] = snap.val();
+                if (document.getElementById('orders-view').classList.contains('active') && ordersTableBody) {
+                    const updatedRow = createOrderRow(snap.key, snap.val());
+                    const existingRow = ordersTableBody.querySelector(`tr[data-id="${snap.key}"]`);
+                    if (existingRow) {
+                        existingRow.replaceWith(updatedRow);
+                    }
+                }
+                renderDashboard();
+            });
+            DB.ref('/orders').on('child_removed', snap => {
+                delete allOrders[snap.key];
+                if (document.getElementById('orders-view').classList.contains('active') && ordersTableBody) {
+                    const rowToRemove = ordersTableBody.querySelector(`tr[data-id="${snap.key}"]`);
+                    if (rowToRemove) {
+                        rowToRemove.remove();
+                    }
+                }
+                renderDashboard();
+            });
+            // END: Modified Orders Real-time Listeners
+
+            DB.ref('/users').on('child_added', snap => {
+                allUsers[snap.key] = snap.val();
+                if (document.getElementById('users-view').classList.contains('active') && usersContainer) {
+                    const newCard = createUserCard(snap.key, snap.val());
+                    usersContainer.prepend(newCard);
+                }
+                renderDashboard();
+            });
+            DB.ref('/users').on('child_changed', snap => {
+                allUsers[snap.key] = snap.val();
+                if (document.getElementById('users-view').classList.contains('active') && usersContainer) {
+                    const updatedCard = createUserCard(snap.key, snap.val());
+                    const existingCard = usersContainer.querySelector(`.user-card[data-uid="${snap.key}"]`);
+                    if (existingCard) {
+                        existingCard.replaceWith(updatedCard);
+                    }
+                }
+                renderDashboard();
+            });
+            DB.ref('/users').on('child_removed', snap => {
+                delete allUsers[snap.key];
+                if (document.getElementById('users-view').classList.contains('active') && usersContainer) {
+                    const cardToRemove = usersContainer.querySelector(`.user-card[data-uid="${snap.key}"]`);
+                    if (cardToRemove) {
+                        cardToRemove.remove();
+                    }
+                }
+                renderDashboard();
+            });
+        }
+        
+        function exportOrdersToCSV() {
+            if (Object.keys(allOrders).length === 0) {
+                showToast('রপ্তানি করার জন্য কোনো অর্ডার নেই।', 'warning');
+                return;
+            }
+
+            let csvContent = "data:text/csv;charset=utf-8,";
+            const headers = ["InvoiceNo", "CustomerName", "Mobile", "Address", "Date", "Subtotal", "Shipping", "Discount", "Payable", "Status", "Products"];
+            csvContent += headers.join(",") + "\r\n";
+
+            for (const [id, order] of Object.entries(allOrders)) {
+                const customer = order.customer || {};
+                const totals = order.totals || {};
+                const items = order.items || [];
+                
+                const productNames = items.map(item => `${item.name} (Qty: ${item.quantity})`).join('; ');
+
+                const row = [
+                    id,
+                    `"${customer.name || ''}"`,
+                    customer.mobile || '',
+                    `"${customer.address || ''}"`,
+                    new Date(order.createdAt).toLocaleString('bn-BD'),
+                    totals.subtotal || 0,
+                    totals.shipping || 0,
+                    totals.discount || 0,
+                    totals.payable || 0,
+                    order.status || 'N/A',
+                    `"${productNames}"`
+                ];
+                csvContent += row.join(",") + "\r\n";
+            }
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `orders_${new Date().toISOString().split('T')[0]}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        const exportBtn = document.getElementById('export-orders-btn');
+        if (exportBtn) {
+            exportBtn.addEventListener('click', exportOrdersToCSV);
+        }
+
+        async function initializeApp() {
+            showFullPageLoader(); // Show loader at start
+
+            DB.ref('/settings').on('value', (snapshot) => { 
+                appSettings = snapshot.val() || {}; 
+                if (!appSettings.homepageLayout) appSettings.homepageLayout = [];
+                if (!appSettings.sidebarMenu) appSettings.sidebarMenu = [];
+                if (!appSettings.orderStatuses || appSettings.orderStatuses.length === 0) {
+                    appSettings.orderStatuses = [
+                        {key: 'pending', label: 'Pending', deletable: false},
+                        {key: 'shipped', label: 'Shipped', deletable: false},
+                        {key: 'delivered', label: 'Delivered', deletable: false},
+                        {key: 'cancelled', label: 'Cancelled', deletable: false}
+                    ];
+                }
+                if(document.getElementById('settings-view').classList.contains('active')) renderSettings(); 
+            });
+            
+            // Fetch all data initially. Use Promise.all to wait for completion.
+            await Promise.all([
+                loadInitialData('products'),
+                loadInitialData('categories'),
+                loadInitialData('users'),
+                loadPaginatedOrders() // Initial load for orders
+            ]);
+
+            attachRealtimeListeners();
+            
+            const savedLang = localStorage.getItem('admin_language') || 'bn';
+            setLanguage(savedLang);
+            showView('dashboard-view');
+
+            hideFullPageLoader(); // Hide loader after everything is done
+        }
+        
+        initializeApp();
+    });
+    </script>
+</body>
+</html>
